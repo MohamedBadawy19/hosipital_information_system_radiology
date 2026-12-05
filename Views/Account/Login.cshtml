@@ -1,0 +1,143 @@
+
+@model LoginViewModel
+
+@{
+    ViewData["Title"] = "Staff Login";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Hospital System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f3f6fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .login-container {
+            background: white;
+            width: 350px;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #243b53;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        input[type="email"],
+        input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .remember {
+            margin-bottom: 18px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #176b87;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #12546b;
+        }
+
+        .validation-error {
+            color: #c62828;
+            font-size: 13px;
+        }
+
+        .validation-summary {
+            color: #c62828;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-container">
+
+        <h1>Staff Login</h1>
+
+        <form asp-controller="Account"
+              asp-action="Login"
+              method="post">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="validation-summary">
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Email">Email Address</label>
+
+                <input asp-for="Email"
+                       type="email"
+                       autocomplete="username"
+                       placeholder="Enter your email" />
+
+                <span asp-validation-for="Email"
+                      class="validation-error">
+                </span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Password">Password</label>
+
+                <input asp-for="Password"
+                       type="password"
+                       autocomplete="current-password"
+                       placeholder="Enter your password" />
+
+                <span asp-validation-for="Password"
+                      class="validation-error">
+                </span>
+            </div>
+
+            <div class="remember">
+                <input asp-for="RememberMe" />
+                <label asp-for="RememberMe"
+                       style="display:inline;">
+                    Remember me
+                </label>
+            </div>
+
+            <button type="submit">Log In</button>
+
+        </form>
+
+    </div>
+</body>
+</html>
