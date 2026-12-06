@@ -23,7 +23,8 @@
                 <td>@patient.DateOfBirth</td>
                 <td>@patient.Phone</td>
                 <td>
-                    <a asp-action="Edit"
+                    <a asp-controller="Patients"
+                       asp-action="Edit"
                        asp-route-id="@patient.PatientId"
                        class="btn btn-sm btn-outline-primary me-1">
                         Edit
