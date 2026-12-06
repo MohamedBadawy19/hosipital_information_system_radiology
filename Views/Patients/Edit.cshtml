@@ -1,0 +1,57 @@
+@model PatientFormViewModel
+@{
+    ViewData["Title"] = "Edit Patient";
+}
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght%408..60,400;8..60,600&display=swap" />
+<style>
+    .pf-wrap { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    .pf-crumb { font-size: .85rem; color: #5d6c7b; margin-bottom: 1rem; }
+    .pf-crumb a { color: #0f4c81; text-decoration: none; }
+    .pf-crumb a:hover { text-decoration: underline; }
+    .pf-aside { background: #0f2438; color: #dbe7f3; border-radius: .6rem; padding: 1.75rem; }
+    .pf-aside .lab { font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #7fa6cc; }
+    .pf-aside h5 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; color: #fff; margin: .4rem 0 1.1rem; font-size: 1.3rem; }
+    .pf-aside ol { list-style: none; padding: 0; margin: 0; counter-reset: n; }
+    .pf-aside li { counter-increment: n; display: flex; gap: .8rem; padding: .75rem 0; border-top: 1px solid rgba(255,255,255,.1); font-size: .92rem; line-height: 1.5; color: #b9cbdc; }
+    .pf-aside li::before { content: "0" counter(n); font-family: "Source Serif 4", Georgia, serif; color: #4fb3a9; font-size: 1.05rem; line-height: 1.35; }
+    .pf-aside .meta { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,.1); font-size: .82rem; color: #8ea6bd; }
+</style>
+
+<div class="pf-wrap">
+    <div class="pf-crumb"><a asp-action="Index">Patients</a> &nbsp;/&nbsp; Edit patient</div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card pf-card">
+                <div class="pf-head">
+                    <h3>Edit patient</h3>
+                    <p>Update the details for <strong>@Model.FullName</strong>.</p>
+                </div>
+
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                    <div class="card-body p-4">
+                        <partial name="_PatientForm" model="Model" />
+                    </div>
+                    <div class="pf-footer d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-brand px-4">Update patient</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <aside class="pf-aside">
+                <div class="lab">Patient record</div>
+                <h5>Record #@Model.PatientId</h5>
+                <ol>
+                    <li>Changes are saved to the patient's record as soon as you press Update.</li>
+                    <li>Leave the photo field empty to keep the current photo.</li>
+                    <li>Check the spelling of the name before saving.</li>
+                </ol>
+                <div class="meta">Only authorised radiology staff can edit patient records.</div>
+            </aside>
+        </div>
+    </div>
+</div>
