@@ -1,4 +1,6 @@
+
 using HospitalSystem.Data;
+using HospitalSystem.Models.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,26 +15,43 @@ public class PatientsController : Controller
         _context = context;
     }
 
+    [HttpGet]
     public async Task<IActionResult> Index(int page = 1)
     {
         const int pageSize = 10;
 
         var totalPatients = await _context.Patients.CountAsync();
-        var totalPages = (int)Math.Ceiling(totalPatients / (double)pageSize);
 
-        if (page < 1) page = 1;
-        if (page > totalPages && totalPages > 0) page = totalPages;
+        var totalPages = (int)Math.Ceiling(
+            totalPatients / (double)pageSize);
+
+        if (page < 1)
+            page = 1;
+
+        if (page > totalPages && totalPages > 0)
+            page = totalPages;
 
         var patients = await _context.Patients
             .OrderBy(p => p.PatientId)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Select(p => new PatientViewModel
+            {
+                PatientId = p.PatientId,
+                FullName = p.FullName,
+                DateOfBirth = p.DateOfBirth,
+                Phone = p.Phone
+            })
             .ToListAsync();
 
-        ViewBag.CurrentPage = page;
-        ViewBag.TotalPages = totalPages;
+        var model = new PatientsListViewModel
+        {
+            Patients = patients,
+            CurrentPage = page,
+            TotalPages = totalPages
+        };
 
-        return View(patients);
+        return View(model);
     }
 
     [HttpPost]
@@ -49,5 +68,4 @@ public class PatientsController : Controller
 
         return RedirectToAction(nameof(Index), new { page });
     }
-
 }
