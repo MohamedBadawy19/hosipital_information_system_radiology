@@ -86,7 +86,7 @@ public class AccountController : Controller
 
         var authProperties = new AuthenticationProperties
         {
-            IsPersistent = model.RememberMe
+            IsPersistent = false // Set to true if you want the cookie to persist across sessions
         };
 
         await HttpContext.SignInAsync(
