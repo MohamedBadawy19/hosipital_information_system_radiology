@@ -1,27 +1,13 @@
 @model PatientFormViewModel
 
-<style>
-    .pf-card { background: #fff; border: 1px solid #dde3ea; border-radius: .6rem; overflow: hidden; }
-    .pf-head { padding: 1.4rem 1.75rem; border-bottom: 1px solid #dde3ea; }
-    .pf-head h3 { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: 1.5rem; font-weight: 600; color: #14283d; letter-spacing: -.01em; }
-    .pf-head p { margin: .25rem 0 0; color: #5d6c7b; font-size: .95rem; }
-    .pf-section { font-size: .78rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #5d6c7b;
-        padding-bottom: .5rem; margin: 0 0 1rem; border-bottom: 1px solid #eef1f5; }
-    .pf-card .form-label { font-weight: 500; color: #14283d; font-size: .92rem; }
-    .pf-card .form-control { border-radius: .4rem; border-color: #cfd7e0; padding: .6rem .8rem; transition: border-color .15s, box-shadow .15s; }
-    .pf-card .form-control:focus { border-color: #0f4c81; box-shadow: 0 0 0 3px rgba(15, 76, 129, .12); }
-    .input-validation-error { border-color: #c0392b !important; }
-    .pf-photo { height: 96px; width: 96px; object-fit: cover; border-radius: .5rem; border: 1px solid #dde3ea; }
-    .pf-footer { background: #f6f8fa; border-top: 1px solid #dde3ea; padding: 1rem 1.75rem; }
-    .pf-card .btn-brand { background: #0f4c81; border-color: #0f4c81; color: #fff; font-weight: 500; }
-    .pf-card .btn-brand:hover { background: #0b3a63; border-color: #0b3a63; color: #fff; }
-</style>
-
-<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+}
 <input type="hidden" asp-for="PatientId" />
 
-<div class="pf-section">Personal information</div>
-<div class="row g-3 mb-4">
+<div class="ris-form-section">Personal information</div>
+<div class="row g-3 mb-4 ris-form">
     <div class="col-md-6">
         <label asp-for="FullName" class="form-label">Full name</label>
         <input asp-for="FullName" class="form-control" placeholder="e.g. Amina Hassan" />
@@ -34,8 +20,8 @@
     </div>
 </div>
 
-<div class="pf-section">Contact details</div>
-<div class="row g-3 mb-4">
+<div class="ris-form-section">Contact details</div>
+<div class="row g-3 mb-4 ris-form">
     <div class="col-md-6">
         <label asp-for="Phone" class="form-label">Phone</label>
         <input asp-for="Phone" class="form-control" placeholder="+20 100 000 0000" />
@@ -48,10 +34,10 @@
     </div>
 </div>
 
-<div class="pf-section">Patient photo</div>
-<div class="row g-3 align-items-center">
+<div class="ris-form-section">Patient photo</div>
+<div class="row g-3 align-items-center ris-form">
     <div class="col-auto">
-        <img id="photoPreview" class="pf-photo @(string.IsNullOrEmpty(Model.ExistingPhotoPath) ? "d-none" : "")"
+        <img id="photoPreview" class="ris-photo @(string.IsNullOrEmpty(Model.ExistingPhotoPath) ? "d-none" : "")"
              src="@Model.ExistingPhotoPath" alt="Patient photo" />
     </div>
     <div class="col">

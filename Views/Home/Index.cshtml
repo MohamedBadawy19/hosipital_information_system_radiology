@@ -1,2 +1,401 @@
-<h1>Welcome to the hospital management system! </h1>
-<h2>This is the Radiology Department</h2>
+@{
+    ViewData["Title"] = "Home";
+}
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" />
+
+<style>
+    .rd {
+        --ink: #14283d;
+        --muted: #5d6c7b;
+        --line: #d9e0e7;
+        --brand: #0f4c81;
+        --brand-dark: #0b3a63;
+        --navy: #0f2438;
+        --ok: #2f7d5b;
+        --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        color: var(--ink);
+    }
+
+    .rd-eyebrow {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        font-size: .76rem;
+        font-weight: 600;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: var(--brand);
+    }
+
+    .rd-eyebrow::before {
+        content: "";
+        width: 34px;
+        height: 1px;
+        background: var(--brand);
+    }
+
+    .rd-hero { padding: 3rem 0 3.25rem; }
+
+    .rd-hero h1 {
+        font-family: var(--serif);
+        font-size: 3.1rem;
+        font-weight: 600;
+        line-height: 1.1;
+        letter-spacing: -.02em;
+        margin: 1.1rem 0 1.25rem;
+        color: var(--ink);
+    }
+
+    .rd-hero h1 em {
+        font-style: italic;
+        font-weight: 400;
+        color: var(--brand);
+    }
+
+    .rd-lead {
+        color: var(--muted);
+        font-size: 1.08rem;
+        line-height: 1.7;
+        max-width: 32rem;
+    }
+
+    .rd .btn-brand {
+        background: var(--brand);
+        border: 1px solid var(--brand);
+        color: #fff;
+        font-weight: 500;
+        padding: .7rem 1.6rem;
+        border-radius: .3rem;
+    }
+
+    .rd .btn-brand:hover {
+        background: var(--brand-dark);
+        border-color: var(--brand-dark);
+        color: #fff;
+    }
+
+    .rd .btn-line {
+        background: transparent;
+        border: 1px solid #aebbc8;
+        color: var(--ink);
+        font-weight: 500;
+        padding: .7rem 1.6rem;
+        border-radius: .3rem;
+    }
+
+    .rd .btn-line:hover {
+        border-color: var(--ink);
+        background: #fff;
+        color: var(--ink);
+    }
+
+    .rd-facts {
+        display: flex;
+        margin-top: 2.5rem;
+        border-top: 1px solid var(--line);
+    }
+
+    .rd-fact {
+        padding: 1rem 1.5rem 0 0;
+        margin-right: 1.5rem;
+    }
+
+    .rd-fact + .rd-fact {
+        border-left: 1px solid var(--line);
+        padding-left: 1.5rem;
+    }
+
+    .rd-fact b {
+        display: block;
+        font-family: var(--serif);
+        font-size: 1.6rem;
+        font-weight: 600;
+    }
+
+    .rd-fact span {
+        font-size: .8rem;
+        color: var(--muted);
+    }
+
+    .rd-figure {
+        margin: 0;
+        width: 100%;
+        overflow: hidden;
+        border-radius: .5rem;
+        background: #eaf2f8;
+        box-shadow: 0 18px 45px rgba(15, 36, 56, .16);
+    }
+
+    .rd-figure img {
+        display: block;
+        width: 100%;
+        height: 420px;
+        object-fit: cover;
+        object-position: center;
+        border-radius: .5rem;
+    }
+
+    .rd-sec {
+        padding: 3rem 0;
+        border-top: 1px solid var(--line);
+    }
+
+    .rd-sec-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: .5rem;
+    }
+
+    .rd-sec h2 {
+        font-family: var(--serif);
+        font-size: 1.9rem;
+        font-weight: 600;
+        letter-spacing: -.01em;
+        margin: 0;
+    }
+
+    .rd-sec-head small {
+        color: var(--muted);
+        font-size: .9rem;
+    }
+
+    .rd-row {
+        display: grid;
+        grid-template-columns: 90px 1fr 170px;
+        gap: 1.5rem;
+        align-items: baseline;
+        padding: 1.35rem 0;
+        border-top: 1px solid var(--line);
+    }
+
+    .rd-row:last-child { border-bottom: 1px solid var(--line); }
+
+    .rd-no {
+        font-family: var(--serif);
+        font-size: 2.2rem;
+        line-height: 1;
+        color: #b8c4d0;
+    }
+
+    .rd-row.on .rd-no { color: var(--brand); }
+
+    .rd-row h5 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin: 0 0 .25rem;
+    }
+
+    .rd-row p {
+        margin: 0;
+        color: var(--muted);
+        font-size: .95rem;
+    }
+
+    .rd-state {
+        font-size: .8rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-align: right;
+        color: #8a97a5;
+    }
+
+    .rd-state.ok { color: var(--ok); }
+
+    .rd-state.ok::before {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--ok);
+        margin-right: .45rem;
+    }
+
+    .rd-def {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 3.5rem;
+    }
+
+    .rd-def div {
+        padding: 1.1rem 0;
+        border-top: 1px solid var(--line);
+    }
+
+    .rd-def dt { font-weight: 600; margin-bottom: .2rem; }
+
+    .rd-def dd {
+        margin: 0;
+        color: var(--muted);
+        font-size: .94rem;
+        line-height: 1.6;
+    }
+
+    .rd-band {
+        background: var(--navy);
+        color: #fff;
+        border-radius: .4rem;
+        padding: 2.25rem 2.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        margin-top: .5rem;
+    }
+
+    .rd-band h3 {
+        font-family: var(--serif);
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0 0 .25rem;
+        color: #fff;
+    }
+
+    .rd-band p {
+        margin: 0;
+        color: #9db3c8;
+        font-size: .95rem;
+    }
+
+    .rd-band .btn-light-solid {
+        background: #fff;
+        color: var(--navy);
+        font-weight: 600;
+        padding: .7rem 1.6rem;
+        border-radius: .3rem;
+        border: 0;
+    }
+
+    .rd-foot {
+        color: var(--muted);
+        font-size: .82rem;
+        padding: 1.25rem 0 0;
+    }
+
+    @@media (max-width: 768px) {
+        .rd-hero h1 { font-size: 2.2rem; }
+        .rd-row { grid-template-columns: 56px 1fr; }
+        .rd-state { grid-column: 2; text-align: left; }
+        .rd-def { grid-template-columns: 1fr; }
+        .rd-band { padding: 1.75rem; }
+        .rd-figure img { height: 300px; }
+        .rd-fact { margin-right: .8rem; padding-right: .8rem; }
+        .rd-fact + .rd-fact { padding-left: .8rem; }
+    }
+</style>
+
+<div class="rd">
+    <section class="rd-hero">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="rd-eyebrow">Radiology Department</div>
+                <h1>Every scan begins with an <em>accurate</em> record.</h1>
+                <p class="rd-lead">
+                    The Radiology Information System gives authorised staff one dependable place
+                    to register patients and maintain their details, ready for scan requests and reports.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="btn btn-brand" asp-controller="Patients" asp-action="Index">View patients</a>
+                        <a class="btn btn-line" asp-controller="Patients" asp-action="Create">Register a patient</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-brand" asp-controller="Account" asp-action="Login">Staff sign in</a>
+                    }
+                </div>
+
+                <div class="rd-facts">
+                    <div class="rd-fact"><b>01</b><span>Patient records live</span></div>
+                    <div class="rd-fact"><b>04</b><span>Workflow stages</span></div>
+                    <div class="rd-fact"><b>Staff</b><span>Restricted access</span></div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <figure class="rd-figure">
+                    <img src="~/images/radiology-hero.png"
+                         alt="Radiologist reviewing medical scans in a modern imaging department"
+                         asp-append-version="true" />
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section class="rd-sec">
+        <div class="rd-sec-head">
+            <h2>The radiology workflow</h2>
+            <small>This release covers stage one. The rest follows in Phase 2.</small>
+        </div>
+
+        <div>
+            <div class="rd-row on">
+                <div class="rd-no">01</div>
+                <div><h5>Patient registered</h5><p>The patient is added to the system with verified personal and contact details.</p></div>
+                <div class="rd-state ok">Available</div>
+            </div>
+            <div class="rd-row">
+                <div class="rd-no">02</div>
+                <div><h5>Scan requested</h5><p>A physician requests the imaging study for the registered patient.</p></div>
+                <div class="rd-state">Phase 2</div>
+            </div>
+            <div class="rd-row">
+                <div class="rd-no">03</div>
+                <div><h5>Scan performed</h5><p>The examination is carried out and the resulting images are stored.</p></div>
+                <div class="rd-state">Phase 2</div>
+            </div>
+            <div class="rd-row">
+                <div class="rd-no">04</div>
+                <div><h5>Report issued</h5><p>The radiologist writes the report and releases the result.</p></div>
+                <div class="rd-state">Phase 2</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="rd-sec">
+        <div class="rd-sec-head"><h2>What staff can do today</h2></div>
+        <dl class="rd-def mb-0">
+            <div>
+                <dt>Register patients</dt>
+                <dd>Enter name, date of birth, contact details and a photograph, with clear messages when something is missing.</dd>
+            </div>
+            <div>
+                <dt>Browse the register</dt>
+                <dd>Move through every patient in a paged list that stays quick as the number of records grows.</dd>
+            </div>
+            <div>
+                <dt>Correct and remove</dt>
+                <dd>Update a record at any time. Deleting asks for confirmation first, so nothing disappears by accident.</dd>
+            </div>
+            <div>
+                <dt>Keep data protected</dt>
+                <dd>Patient pages are available to signed-in staff only, and passwords are stored hashed, never as plain text.</dd>
+            </div>
+        </dl>
+    </section>
+
+    <div class="rd-band">
+        <div>
+            <h3>@(User.Identity?.IsAuthenticated == true ? "Continue where you left off" : "Sign in to open the register")</h3>
+            <p>Patient information is confidential and restricted to authorised radiology staff.</p>
+        </div>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-light-solid" asp-controller="Patients" asp-action="Index">Go to patients</a>
+        }
+        else
+        {
+            <a class="btn btn-light-solid" asp-controller="Account" asp-action="Login">Staff sign in</a>
+        }
+    </div>
+
+    <div class="rd-foot">Radiology Information System &middot; Phase 1</div>
+</div>

@@ -1,144 +1,50 @@
-
 @model LoginViewModel
-
 @{
     ViewData["Title"] = "Staff Login";
-    Layout = null; // This page does not use the shared layout
 }
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Hospital System</title>
+<div class="ris-login">
+    <section class="ris-card ris-login-card">
+        <div class="ris-eyebrow">Radiology Information System</div>
+        <h1>Staff sign in</h1>
+        <p>Sign in with your authorised staff account to access patient records.</p>
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f3f6fa;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-        }
+        <form asp-controller="Account" asp-action="Login" method="post" class="ris-form">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            }
 
-        .login-container {
-            background: white;
-            width: 350px;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
-
-        h1 {
-            text-align: center;
-            color: #243b53;
-            margin-bottom: 25px;
-        }
-
-        .form-group {
-            margin-bottom: 18px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 7px;
-            font-weight: bold;
-        }
-
-        input[type="email"],
-        input[type="password"] {
-            width: 100%;
-            padding: 10px;
-            box-sizing: border-box;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-        }
-
-        .remember {
-            margin-bottom: 18px;
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            background-color: #176b87;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 16px;
-        }
-
-        button:hover {
-            background-color: #12546b;
-        }
-
-        .validation-error {
-            color: #c62828;
-            font-size: 13px;
-        }
-
-        .validation-summary {
-            color: #c62828;
-            margin-bottom: 15px;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="login-container">
-
-        <h1>Staff Login</h1>
-
-        <form asp-controller="Account"
-              asp-action="Login"
-              method="post">
-
-            <div asp-validation-summary="ModelOnly"
-                 class="validation-summary">
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Email">Email Address</label>
-
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">Email address</label>
                 <input asp-for="Email"
                        type="email"
+                       class="form-control"
                        autocomplete="username"
                        placeholder="Enter your email" />
-
-                <span asp-validation-for="Email"
-                      class="validation-error">
-                </span>
+                <span asp-validation-for="Email" class="text-danger small"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Password">Password</label>
-
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label">Password</label>
                 <input asp-for="Password"
                        type="password"
+                       class="form-control"
                        autocomplete="current-password"
                        placeholder="Enter your password" />
-
-                <span asp-validation-for="Password"
-                      class="validation-error">
-                </span>
+                <span asp-validation-for="Password" class="text-danger small"></span>
             </div>
 
-            <div class="remember">
-                <input asp-for="RememberMe" />
-                <label asp-for="RememberMe"
-                       style="display:inline;">
-                    Remember me
-                </label>
+            <div class="form-check mb-4">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label">Remember me</label>
             </div>
 
-            <button type="submit">Log In</button>
-
+            <button type="submit" class="btn btn-ris w-100 py-2">Sign in</button>
         </form>
 
-    </div>
-</body>
-</html>
+        <a asp-controller="Home" asp-action="Index" class="d-inline-block mt-4 text-decoration-none">
+            &larr; Return to home
+        </a>
+    </section>
+</div>

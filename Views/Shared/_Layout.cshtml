@@ -5,28 +5,297 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Radiology Information System</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" />
+    <style>
+        :root {
+            --ris-ink: #14283d;
+            --ris-muted: #5d6c7b;
+            --ris-line: #d9e0e7;
+            --ris-brand: #0f4c81;
+            --ris-brand-dark: #0b3a63;
+            --ris-navy: #0f2438;
+            --ris-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+        }
+
+        body {
+            background: #f5f8fb;
+            color: var(--ris-ink);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .ris-nav {
+            background: var(--ris-navy);
+            border-bottom: 3px solid #2f8f87;
+        }
+
+        .ris-nav .container {
+            min-height: 68px;
+        }
+
+        .ris-brand {
+            color: #fff;
+            font-family: var(--ris-serif);
+            font-size: 1.25rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .ris-brand:hover { color: #dbe7f3; }
+        .ris-nav-link { color: #c4d2df; text-decoration: none; }
+        .ris-nav-link:hover, .ris-nav-link.active { color: #fff; }
+        .ris-user { color: #c4d2df; }
+
+        .ris-main { min-height: calc(100vh - 68px); }
+
+        .ris-page-heading {
+            margin-bottom: 1.75rem;
+        }
+
+        .ris-page-heading h1 {
+            margin: .65rem 0 .4rem;
+            color: var(--ris-ink);
+            font-family: var(--ris-serif);
+            font-size: clamp(2rem, 4vw, 2.7rem);
+            font-weight: 600;
+            letter-spacing: -.02em;
+        }
+
+        .ris-page-heading p {
+            margin: 0;
+            color: var(--ris-muted);
+        }
+
+        .ris-eyebrow {
+            color: var(--ris-brand);
+            font-size: .76rem;
+            font-weight: 600;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+        }
+
+        .ris-card {
+            overflow: hidden;
+            border: 1px solid var(--ris-line);
+            border-radius: .55rem;
+            background: #fff;
+            box-shadow: 0 8px 24px rgba(15, 36, 56, .05);
+        }
+
+        .ris-card-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--ris-line);
+            background: #fff;
+        }
+
+        .ris-card-header h2, .ris-card-header h3 {
+            margin: 0;
+            color: var(--ris-ink);
+            font-family: var(--ris-serif);
+            font-size: 1.45rem;
+            font-weight: 600;
+        }
+
+        .ris-card-header p {
+            margin: .25rem 0 0;
+            color: var(--ris-muted);
+        }
+
+        .btn-ris {
+            border: 1px solid var(--ris-brand);
+            border-radius: .3rem;
+            background: var(--ris-brand);
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .btn-ris:hover, .btn-ris:focus {
+            border-color: var(--ris-brand-dark);
+            background: var(--ris-brand-dark);
+            color: #fff;
+        }
+
+        .btn-ris-outline {
+            border: 1px solid #aebbc8;
+            border-radius: .3rem;
+            color: var(--ris-ink);
+        }
+
+        .btn-ris-outline:hover, .btn-ris-outline:focus {
+            border-color: var(--ris-ink);
+            background: #f5f8fb;
+            color: var(--ris-ink);
+        }
+
+        .table-ris {
+            margin: 0;
+            vertical-align: middle;
+        }
+
+        .table-ris thead th {
+            padding: .9rem 1rem;
+            border-bottom: 1px solid var(--ris-line);
+            background: #f5f8fb;
+            color: var(--ris-muted);
+            font-size: .76rem;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .table-ris tbody td {
+            padding: .9rem 1rem;
+            border-color: #edf1f5;
+            color: var(--ris-ink);
+        }
+
+        .table-ris tbody tr:hover { background: #f8fafc; }
+
+        .ris-form .form-label {
+            color: var(--ris-ink);
+            font-size: .92rem;
+            font-weight: 500;
+        }
+
+        .ris-form .form-control {
+            border-color: #cfd7e0;
+            border-radius: .4rem;
+            padding: .6rem .8rem;
+        }
+
+        .ris-form .form-control:focus {
+            border-color: var(--ris-brand);
+            box-shadow: 0 0 0 3px rgba(15, 76, 129, .12);
+        }
+
+        .ris-form .input-validation-error { border-color: #c0392b; }
+
+        .ris-form-section {
+            margin: 0 0 1rem;
+            padding-bottom: .5rem;
+            border-bottom: 1px solid #eef1f5;
+            color: var(--ris-muted);
+            font-size: .78rem;
+            font-weight: 600;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .ris-form-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--ris-line);
+            background: #f5f8fb;
+        }
+
+        .ris-aside {
+            padding: 1.75rem;
+            border-radius: .55rem;
+            background: var(--ris-navy);
+            color: #dbe7f3;
+        }
+
+        .ris-aside .ris-eyebrow { color: #7fa6cc; }
+        .ris-aside h2, .ris-aside h3 {
+            margin: .4rem 0 1.1rem;
+            color: #fff;
+            font-family: var(--ris-serif);
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .ris-aside ol {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            counter-reset: ris-note;
+        }
+
+        .ris-aside li {
+            display: flex;
+            gap: .8rem;
+            padding: .75rem 0;
+            border-top: 1px solid rgba(255,255,255,.1);
+            color: #b9cbdc;
+            font-size: .92rem;
+            line-height: 1.5;
+            counter-increment: ris-note;
+        }
+
+        .ris-aside li::before {
+            color: #4fb3a9;
+            content: "0" counter(ris-note);
+            font-family: var(--ris-serif);
+            font-size: 1.05rem;
+        }
+
+        .ris-aside .meta {
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,.1);
+            color: #8ea6bd;
+            font-size: .82rem;
+        }
+
+        .ris-photo {
+            width: 48px;
+            height: 48px;
+            border: 1px solid var(--ris-line);
+            border-radius: .4rem;
+            object-fit: cover;
+        }
+
+        .ris-login {
+            display: grid;
+            min-height: calc(100vh - 120px);
+            place-items: center;
+        }
+
+        .ris-login-card {
+            width: min(100%, 460px);
+            padding: 2rem;
+        }
+
+        .ris-login-card h1 {
+            margin: .6rem 0 .35rem;
+            color: var(--ris-ink);
+            font-family: var(--ris-serif);
+            font-size: 2.2rem;
+            font-weight: 600;
+        }
+
+        .ris-login-card > p { color: var(--ris-muted); }
+        .ris-login-card .form-label { font-weight: 500; }
+
+        @@media (max-width: 576px) {
+            .ris-login-card { padding: 1.4rem; }
+            .ris-card-header { padding: 1rem; }
+            .ris-form-footer { padding: 1rem; }
+        }
+    </style>
 </head>
-<body class="bg-light">
-
-    <nav class="navbar navbar-dark bg-dark">
-        <div class="container-fluid">
-            <a class="navbar-brand" asp-controller="Patients" asp-action="Index">
-                Radiology Department
-            </a>
-
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <div class="d-flex align-items-center">
-                    <span class="navbar-text text-white me-3">@User.Identity.Name</span>
+<body>
+    <nav class="ris-nav">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
+            <a class="ris-brand" asp-controller="Home" asp-action="Index">Radiology Department</a>
+            <div class="d-flex align-items-center gap-3">
+                <a class="ris-nav-link" asp-controller="Home" asp-action="Index">Home</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="ris-nav-link" asp-controller="Patients" asp-action="Index">Patients</a>
+                    <span class="ris-user d-none d-md-inline">@User.Identity.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                        <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                        <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>
                     </form>
-                </div>
-            }
+                }
+                else
+                {
+                    <a class="ris-nav-link" asp-controller="Account" asp-action="Login">Staff sign in</a>
+                }
+            </div>
         </div>
     </nav>
 
-    <main class="container py-4">
+    <main class="container py-4 ris-main">
         @RenderBody()
     </main>
 

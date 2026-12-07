@@ -3,55 +3,32 @@
     ViewData["Title"] = "Register Patient";
 }
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght%408..60,400;8..60,600&display=swap" />
-<style>
-    .pf-card { border: 0; border-radius: .6rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-    .pf-head { padding: 1.5rem 1.5rem 0; }
-    .pf-head h3 { font-family: "Source Serif 4", Georgia, serif; font-size: 1.5rem; margin: 0 0 .25rem; }
-    .pf-head p { color: #5d6c7b; margin: 0; }
-    .pf-footer { padding: 1rem 1.5rem; border-top: 1px solid #e5eaf0; background: #f8fafc; border-radius: 0 0 .6rem .6rem; }
-    .btn-brand { background: #0f4c81; color: #fff; border: 0; }
-    .btn-brand:hover { background: #0c3d68; color: #fff; }
-    .pf-wrap { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-    .pf-crumb { font-size: .85rem; color: #5d6c7b; margin-bottom: 1rem; }
-    .pf-crumb a { color: #0f4c81; text-decoration: none; }
-    .pf-crumb a:hover { text-decoration: underline; }
-    .pf-aside { background: #0f2438; color: #dbe7f3; border-radius: .6rem; padding: 1.75rem; }
-    .pf-aside .lab { font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #7fa6cc; }
-    .pf-aside h5 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; color: #fff; margin: .4rem 0 1.1rem; font-size: 1.3rem; }
-    .pf-aside ol { list-style: none; padding: 0; margin: 0; counter-reset: n; }
-    .pf-aside li { counter-increment: n; display: flex; gap: .8rem; padding: .75rem 0; border-top: 1px solid rgba(255,255,255,.1); font-size: .92rem; line-height: 1.5; color: #b9cbdc; }
-    .pf-aside li::before { content: "0" counter(n); font-family: "Source Serif 4", Georgia, serif; color: #4fb3a9; font-size: 1.05rem; line-height: 1.35; }
-    .pf-aside .meta { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,.1); font-size: .82rem; color: #8ea6bd; }
-</style>
+<div class="ris-page-heading">
+    <div class="ris-eyebrow">Patient register</div>
+    <h1>Register new patient</h1>
+    <p>Enter the patient's details to create a new record.</p>
+</div>
 
-<div class="pf-wrap">
-    <div class="pf-crumb"><a asp-action="Index">Patients</a> &nbsp;/&nbsp; Register new patient</div>
-
+<div>
     <div class="row g-4">
         <div class="col-lg-8">
-            <div class="card pf-card">
-                <div class="pf-head">
-                    <h3>Register new patient</h3>
-                    <p>Enter the patient's details to create a new record.</p>
-                </div>
-
+            <section class="ris-card ris-form">
                 <form asp-action="Create" method="post" enctype="multipart/form-data">
                     <div class="card-body p-4">
                         <partial name="_PatientForm" model="Model" />
                     </div>
-                    <div class="pf-footer d-flex justify-content-end gap-2">
-                        <a asp-action="Index" class="btn btn-outline-secondary px-4">Cancel</a>
-                        <button type="submit" class="btn btn-brand px-4">Save patient</button>
+                    <div class="ris-form-footer d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-ris-outline px-4">Cancel</a>
+                        <button type="submit" class="btn btn-ris px-4">Save patient</button>
                     </div>
                 </form>
-            </div>
+            </section>
         </div>
 
         <div class="col-lg-4">
-            <aside class="pf-aside">
-                <div class="lab">Registration notes</div>
-                <h5>Before you save</h5>
+            <aside class="ris-aside">
+                <div class="ris-eyebrow">Registration notes</div>
+                <h2>Before you save</h2>
                 <ol>
                     <li>Enter the full name exactly as it appears on the patient's ID.</li>
                     <li>Check the date of birth. It cannot be in the future.</li>

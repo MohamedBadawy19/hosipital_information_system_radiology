@@ -108,7 +108,7 @@ public class AccountController : Controller
             CookieAuthenticationDefaults.AuthenticationScheme
         );
 
-        return RedirectToAction("Login", "Account");
+        return RedirectToAction("Index", "Home");
     }
 
 
