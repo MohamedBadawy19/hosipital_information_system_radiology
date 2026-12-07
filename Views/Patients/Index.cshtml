@@ -1,8 +1,15 @@
 
 @model PatientsListViewModel
 
-<h2>Patients</h2>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Patients</h2>
 
+    <a asp-controller="Patients"
+       asp-action="Create"
+       class="btn btn-primary">
+        + Add patient
+    </a>
+</div>
 <table class="table table-striped">
     <thead>
         <tr>
@@ -16,6 +23,14 @@
     </thead>
 
     <tbody>
+        @if (!Model.Patients.Any())
+{
+    <div class="alert alert-info">
+        No patients yet.
+        <a asp-action="Create" class="alert-link">Register the first patient</a>.
+    </div>
+}else
+{
         @foreach (var patient in Model.Patients) //A list of patients is passed to the view through the PatientsListViewModel. 
         {
             <tr>
@@ -54,6 +69,7 @@
         }
     </tbody>
 </table>
+}
 
 <nav>
     <ul class="pagination">

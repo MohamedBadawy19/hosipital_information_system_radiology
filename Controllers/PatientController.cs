@@ -154,6 +154,7 @@ public class PatientsController : Controller
         });
     }
 
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(PatientFormViewModel model)
