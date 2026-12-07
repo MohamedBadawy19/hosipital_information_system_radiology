@@ -6,11 +6,10 @@ public class PatientViewModel
 {
     public int PatientId { get; set; }
 
-    public string FullName { get; set; }
+    public string FullName { get; set; } = "";
 
     public DateOnly DateOfBirth { get; set; }
 
-    public string Phone { get; set; }
-
+    public string Phone { get; set; } = "";
     public string? PhotoPath { get; set; }
 }
