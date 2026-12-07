@@ -1,3 +1,4 @@
+
 @model PatientsListViewModel
 @{
     ViewData["Title"] = "Patients";
@@ -11,7 +12,6 @@
     </div>
     <a asp-controller="Patients" asp-action="Create" class="btn btn-ris px-4">+ Add patient</a>
 </div>
-
 @if (TempData["Success"] is string successMessage)
 {
     <div class="alert alert-success" role="status">@successMessage</div>
@@ -147,6 +147,7 @@
         </div>
     </div>
 </div>
+
 
 @section Scripts {
     <script>
