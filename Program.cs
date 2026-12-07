@@ -1,6 +1,8 @@
 using HospitalSystem.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using HospitalSystem.Services;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +15,10 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+
+builder.Services.AddScoped<IPhotoStorageService, PhotoStorageService>();
+
 
 // Add authentication services
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

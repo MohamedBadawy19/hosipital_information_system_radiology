@@ -7,6 +7,7 @@
     <thead>
         <tr>
             <th>ID</th>
+            <th>Photo</th>
             <th>Name</th>
             <th>Date of Birth</th>
             <th>Phone</th>
@@ -19,6 +20,17 @@
         {
             <tr>
                 <td>@patient.PatientId</td>
+                <td>
+                    @if (!string.IsNullOrEmpty(patient.PhotoPath))
+                    {
+                        <img src="@patient.PhotoPath" alt="Photo of @patient.FullName"
+                             class="rounded" style="width:48px;height:48px;object-fit:cover;" />
+                    }
+                    else
+                    {
+                        <span class="text-muted small">No photo</span>
+                    }
+                </td>
                 <td>@patient.FullName</td>
                 <td>@patient.DateOfBirth</td>
                 <td>@patient.Phone</td>

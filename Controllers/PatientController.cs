@@ -4,6 +4,7 @@ using HospitalSystem.Models.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using HospitalSystem.Models;
+using HospitalSystem.Services;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 
@@ -14,10 +15,12 @@ namespace HospitalSystem.Controllers;
 public class PatientsController : Controller
 {
     private readonly AppDbContext _context;
+    private readonly IPhotoStorageService _photos;
 
-    public PatientsController(AppDbContext context)
+    public PatientsController(AppDbContext context , IPhotoStorageService photos)
     {
         _context = context;
+        _photos = photos;
     }
 
     [HttpGet]
@@ -45,7 +48,8 @@ public class PatientsController : Controller
                 PatientId = p.PatientId,
                 FullName = p.FullName,
                 DateOfBirth = p.DateOfBirth,
-                Phone = p.Phone
+                Phone = p.Phone,
+                PhotoPath = p.PhotoPath
             })
             .ToListAsync();
 
@@ -66,13 +70,18 @@ public class PatientsController : Controller
         var patient = await _context.Patients.FindAsync(id);
 
         if (patient != null)
-        {
-            _context.Patients.Remove(patient);
-            await _context.SaveChangesAsync();
-        }
+    {
+            var photoPath = patient.PhotoPath;
+
+        _context.Patients.Remove(patient);
+        await _context.SaveChangesAsync();
+
+        // Remove the image file only after the database row is gone.
+        _photos.Delete(photoPath);
+    }
 
         return RedirectToAction(nameof(Index), new { page });
-    }
+}
 
     [HttpGet]
     public IActionResult Create() => View(new PatientFormViewModel());
@@ -81,6 +90,15 @@ public class PatientsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(PatientFormViewModel model)
     {
+
+        if (model.Photo is { Length: > 0 })
+        {
+            var photoError = await _photos.ValidateAsync(model.Photo);
+            if (photoError != null)
+                ModelState.AddModelError(nameof(model.Photo), photoError);
+        }
+
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -95,11 +113,24 @@ public class PatientsController : Controller
             Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim()
         };
 
-        // TODO (after Badway pushes PhotoStorageService):
-        // if (model.Photo != null) patient.PhotoPath = await _photos.SaveAsync(model.Photo);
+        string? newPhotoPath = null;
+        if (model.Photo is { Length: > 0 })
+        {
+            newPhotoPath = await _photos.SaveAsync(model.Photo);
+            patient.PhotoPath = newPhotoPath;
+        }
 
-        _context.Patients.Add(patient);
-        await _context.SaveChangesAsync();
+        try
+        {
+            _context.Patients.Add(patient);
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            _photos.Delete(newPhotoPath); // do not leave an orphan file if the database save fails
+            throw;
+        }
+
 
         TempData["Success"] = "Patient registered successfully.";
         return RedirectToAction(nameof(Index));
@@ -130,6 +161,13 @@ public class PatientsController : Controller
         var patient = await _context.Patients.FindAsync(model.PatientId);
         if (patient == null)
             return NotFound();
+        
+        if (model.Photo is { Length: > 0 })
+        {
+            var photoError = await _photos.ValidateAsync(model.Photo);
+            if (photoError != null)
+                ModelState.AddModelError(nameof(model.Photo), photoError);
+        }
 
         if (!ModelState.IsValid)
         {
@@ -143,9 +181,27 @@ public class PatientsController : Controller
         patient.Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim();
         patient.UpdatedAt = DateTime.Now; // Npgsql rejects Kind=Utc for "timestamp without time zone"
 
-        // TODO (Badway service): replace the photo and delete the old file.
+        var oldPhotoPath = patient.PhotoPath;
+        string? newPhotoPath = null;
+        if (model.Photo is { Length: > 0 })
+        {
+            newPhotoPath = await _photos.SaveAsync(model.Photo);
+            patient.PhotoPath = newPhotoPath;
+        }
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            _photos.Delete(newPhotoPath);
+            throw;
+        }
+
+        // The new photo is safely saved, so the old file can go.
+        if (newPhotoPath != null)
+            _photos.Delete(oldPhotoPath);
 
         TempData["Success"] = "Patient updated successfully.";
         return RedirectToAction(nameof(Index));
