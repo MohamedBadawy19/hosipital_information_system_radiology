@@ -11,4 +11,6 @@ public class PatientViewModel
     public DateOnly DateOfBirth { get; set; }
 
     public string Phone { get; set; }
+
+    public string? PhotoPath { get; set; }
 }

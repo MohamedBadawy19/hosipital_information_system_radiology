@@ -6,3 +6,5 @@ obj/
 appsettings.*.local.json
 .tools/
 .pg_verify/
+wwwroot/uploads/patients/*
+!wwwroot/uploads/patients/.gitkeep
