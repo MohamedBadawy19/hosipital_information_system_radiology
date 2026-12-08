@@ -16,6 +16,7 @@ public class PatientsController : Controller
 {
     private readonly AppDbContext _context;
     private readonly IPhotoStorageService _photos;
+    private static readonly int[] PageSizeOptions = [10, 25, 50, 100];
 
     public PatientsController(AppDbContext context , IPhotoStorageService photos)
     {
@@ -24,9 +25,10 @@ public class PatientsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(int page = 1)
+    public async Task<IActionResult> Index(int page = 1, int pageSize = 10)
     {
-        const int pageSize = 10;
+        if (!PageSizeOptions.Contains(pageSize))
+            pageSize = PageSizeOptions[0];
 
         var totalPatients = await _context.Patients.CountAsync();
 
@@ -57,7 +59,8 @@ public class PatientsController : Controller
         {
             Patients = patients,
             CurrentPage = page,
-            TotalPages = totalPages
+            TotalPages = totalPages,
+            PageSize = pageSize
         };
 
         return View(model);
@@ -65,7 +68,7 @@ public class PatientsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id, int page = 1)
+    public async Task<IActionResult> Delete(int id, int page = 1, int pageSize = 10)
     {
         var patient = await _context.Patients.FindAsync(id);
 
@@ -80,7 +83,7 @@ public class PatientsController : Controller
         _photos.Delete(photoPath);
     }
 
-        return RedirectToAction(nameof(Index), new { page });
+        return RedirectToAction(nameof(Index), new { page, pageSize });
 }
 
     [HttpGet]
