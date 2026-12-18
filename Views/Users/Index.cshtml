@@ -1,0 +1,122 @@
+@model UserListViewModel
+@{
+    ViewData["Title"] = "User accounts";
+}
+
+<div class="ris-page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+        <div class="ris-eyebrow">Administration</div>
+        <h1>User accounts</h1>
+        <p>Create accounts and activate or deactivate access.</p>
+    </div>
+    <a asp-controller="Users" asp-action="Create" class="btn btn-ris px-4">+ New account</a>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<section class="ris-card">
+    <div class="ris-card-header">
+        <form method="get" asp-controller="Users" asp-action="Index" class="row g-2 align-items-end ris-form">
+            <div class="col-12 col-md-6">
+                <label for="search" class="form-label">Search</label>
+                <input id="search" name="search" value="@Model.Search" class="form-control" placeholder="Name or email" />
+            </div>
+            <div class="col-8 col-md-3">
+                <label for="role" class="form-label">Role</label>
+                <select id="role" name="role" class="form-select">
+                    <option value="">All roles</option>
+                    @foreach (var r in Enum.GetValues<UserRole>())
+                    {
+                        <option value="@((int)r)" selected="@(Model.Role == r)">@r</option>
+                    }
+                </select>
+            </div>
+            <div class="col-4 col-md-3">
+                <button type="submit" class="btn btn-ris-outline w-100">Filter</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover table-ris">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Users.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="p-4 text-center text-secondary">No accounts match your filters.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr>
+                            <td>@user.FullName</td>
+                            <td>@user.Email</td>
+                            <td>@user.Role</td>
+                            <td>
+                                @if (user.IsActive)
+                                {
+                                    <span class="badge text-bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Deactivated</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <form asp-controller="Users" asp-action="SetActive" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@user.UserId" />
+                                    <input type="hidden" name="isActive" value="@((!user.IsActive).ToString().ToLowerInvariant())" />
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="role" value="@(Model.Role.HasValue ? ((int)Model.Role.Value).ToString() : "")" />
+                                    <input type="hidden" name="page" value="@Model.CurrentPage" />
+                                    <button type="submit" class="btn btn-sm @(user.IsActive ? "btn-ris-outline" : "btn-ris")">
+                                        @(user.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="d-flex justify-content-between align-items-center p-3 border-top">
+            <span class="text-secondary small">Page @Model.CurrentPage of @Model.TotalPages</span>
+            <div class="d-flex gap-2">
+                @if (Model.CurrentPage > 1)
+                {
+                    <a class="btn btn-sm btn-ris-outline" asp-action="Index"
+                       asp-route-search="@Model.Search" asp-route-role="@Model.Role"
+                       asp-route-page="@(Model.CurrentPage - 1)">Previous</a>
+                }
+                @if (Model.CurrentPage < Model.TotalPages)
+                {
+                    <a class="btn btn-sm btn-ris-outline" asp-action="Index"
+                       asp-route-search="@Model.Search" asp-route-role="@Model.Role"
+                       asp-route-page="@(Model.CurrentPage + 1)">Next</a>
+                }
+            </div>
+        </div>
+    }
+</section>

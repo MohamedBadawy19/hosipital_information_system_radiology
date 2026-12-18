@@ -4,5 +4,7 @@ namespace HospitalSystem.Models;
 public enum UserRole
 {
     Staff = 1,
-    Patient = 2
+    Patient = 2,
+    Doctor = 3,
+    Admin = 4
 }

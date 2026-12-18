@@ -1,30 +1,20 @@
 using HospitalSystem.Models;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-
+using HospitalSystem.Data.Seeding;
 namespace HospitalSystem.Data;
 
 public static class DbSeeder
 {
     public static async Task SeedAsync(AppDbContext dbContext)
     {
-        // Seed only a completely empty Phase 1 database.
-        if (await dbContext.Users.AnyAsync() || await dbContext.Patients.AnyAsync())
+        await UserSeeder.SeedAsync(dbContext);
+
+        if (await dbContext.Patients.AnyAsync())
             return;
 
-        var hasher = new PasswordHasher<User>();
-
-        var staff = new User
-        {
-            RoleId = UserRole.Staff,
-            FullName = "Development Staff",
-            Email = "staff@example.test",
-            IsActive = true
-        };
-        staff.PasswordHash = hasher.HashPassword(staff, "Staff123!");
-
-        dbContext.Users.Add(staff);
-        await dbContext.SaveChangesAsync();
+        var staff = await dbContext.Users.FirstAsync(
+            u => u.Email == "staff@example.test"
+        );
 
         dbContext.Patients.AddRange(
             new Patient
