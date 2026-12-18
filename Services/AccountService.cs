@@ -6,6 +6,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HospitalSystem.Services;
 
+
+// The account service handles operations:
+// 1. Finding a user using their email.
+// 2. Checking whether the account is active.
+// 3. Verifying the submitted password against the stored password hash.
+// 4. Returning the authentication result.
+
+// The controller depends on IAccountService, not directly on AccountService.
+// This means the controller does not need to know how authentication is implemented.
+
 public class AccountService(AppDbContext context) : IAccountService
 {
     private readonly PasswordHasher<User> _hasher = new();

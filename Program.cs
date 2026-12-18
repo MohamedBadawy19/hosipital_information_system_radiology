@@ -2,7 +2,8 @@ using HospitalSystem.Data;
 using Microsoft.EntityFrameworkCore;
 using HospitalSystem.Security;
 using HospitalSystem.Services;
-
+using HospitalSystem;
+using HospitalSystem.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IPhotoStorageService, PhotoStorageService>();
+builder.Services.AddScoped<IVisitService, VisitService>();
 
 
 

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HospitalSystem.Models.ViewModels;
 
+//Holds the information required to register a new account.
 public class RegisterViewModel
 {
     [Required(ErrorMessage = "Please enter your full name.")]

@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HospitalSystem.Models.ViewModels;
 
+//Holds the information needed when an ADMINSTRATOR creates a user account.
+//Includes the user's role and a temporary password that the user will be required to change upon first login.
 public class CreateUserViewModel
 {
     [Required(ErrorMessage = "Please enter the user's full name.")]

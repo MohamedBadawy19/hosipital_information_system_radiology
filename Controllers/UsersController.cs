@@ -8,9 +8,13 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HospitalSystem.Controllers;
 
+//Handles user account management, mainly for administrators
+
 [Authorize(Policy = Policies.AdminOnly)]
 public class UsersController(IUserAdminService users) : Controller
 {
+
+    //Displays the list of registered users.
     [HttpGet]
     public async Task<IActionResult> Index(string? search, UserRole? role, int page = 1, int pageSize = 10)
     {
@@ -23,7 +27,8 @@ public class UsersController(IUserAdminService users) : Controller
     {
         return View(new CreateUserViewModel());
     }
-
+    
+    //Allows administrators to create accounts.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateUserViewModel model)
@@ -42,7 +47,8 @@ public class UsersController(IUserAdminService users) : Controller
         TempData["Success"] = $"Account created for {model.FullName.Trim()}.";
         return RedirectToAction(nameof(Index));
     }
-
+    
+    //Allows administrators to activate or deactivate accounts.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetActive(int id, bool isActive, string? search, UserRole? role, int page = 1)

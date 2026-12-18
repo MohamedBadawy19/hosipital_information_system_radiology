@@ -3,6 +3,8 @@
 namespace HospitalSystem.Models.ViewModels;
 
 // Used by the Create and Edit forms (not the database model, so users cannot post fields like CreatedBy).
+// Holds patient information submitted through the patient registration or editing form.
+
 public class PatientFormViewModel
 {
     public int PatientId { get; set; }

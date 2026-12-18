@@ -34,6 +34,9 @@ public class Patient
     public DateTime? UpdatedAt { get; set; }
 
     public User? CreatedByUser { get; set; }
+
+    public ICollection<Visit> Visits { get; set; }
+    = new List<Visit>();
 }
 
 public sealed class DateNotInFutureAttribute : ValidationAttribute

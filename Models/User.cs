@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HospitalSystem.Models;
 
+//Every person who has an account in the system is represented by this model.
 public class User
 {
     public int UserId { get; set; }

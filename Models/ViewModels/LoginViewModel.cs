@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HospitalSystem.Models.ViewModels;
 
+//Holds the information submitted through the login form.
 public class LoginViewModel
 {
     [Required(ErrorMessage = "Please enter your email address.")]

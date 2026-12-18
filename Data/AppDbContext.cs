@@ -9,6 +9,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Patient> Patients => Set<Patient>();
 
+    public DbSet<Doctor> Doctors { get; set; }
+    public DbSet<Appointment> Appointments { get; set; }
+    public DbSet<Visit> Visits { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(entity =>
@@ -51,7 +55,35 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_patients_users_created_by");
         });
+        
+
+        //Visit relationships with patient, doctor,appointments:
+
+        modelBuilder.Entity<Visit>()
+            .HasOne(v => v.Patient)
+            .WithMany()
+            .HasForeignKey(v => v.PatientId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Visit>()
+            .HasOne(v => v.Doctor)
+            .WithMany(d => d.Visits)
+            .HasForeignKey(v => v.DoctorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Visit>()
+            .HasOne(v => v.Appointment)
+            .WithOne()
+            .HasForeignKey<Visit>(v => v.AppointmentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Visit>()
+            .HasIndex(v => v.AppointmentId)
+            .IsUnique();
     }
+
+
+
 
     public override int SaveChanges()
     {
