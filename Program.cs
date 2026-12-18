@@ -1,6 +1,6 @@
 using HospitalSystem.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using HospitalSystem.Security;
 using HospitalSystem.Services;
 
 
@@ -21,23 +21,9 @@ builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IPhotoStorageService, PhotoStorageService>();
 
 
-// Add authentication services
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.LoginPath = "/Account/Login";
-        options.AccessDeniedPath = "/Account/AccessDenied";
-        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
-        options.SlidingExpiration = true;
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-    });
 
-// Add authorization services
-builder.Services.AddAuthorization();
-
+//  authentication, authorization policies, account services
+builder.Services.AddAccountServices();
 var app = builder.Build();
 
 

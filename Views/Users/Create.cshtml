@@ -1,0 +1,56 @@
+@model CreateUserViewModel
+@{
+    ViewData["Title"] = "New account";
+}
+
+<div class="ris-page-heading">
+    <div class="ris-eyebrow">Administration</div>
+    <h1>New account</h1>
+    <p>Create a Staff, Doctor or Admin account. Patients register themselves.</p>
+</div>
+
+<section class="ris-card" style="max-width: 640px;">
+    <form asp-controller="Users" asp-action="Create" method="post" class="ris-form">
+        <div class="p-4">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label">Full name</label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">Email address</label>
+                <input asp-for="Email" type="email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Role" class="form-label">Role</label>
+                <select asp-for="Role" class="form-select">
+                    <option value="@nameof(UserRole.Staff)">Staff</option>
+                    <option value="@nameof(UserRole.Doctor)">Doctor</option>
+                    <option value="@nameof(UserRole.Admin)">Admin</option>
+                </select>
+                <span asp-validation-for="Role" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label">Temporary password</label>
+                <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ConfirmPassword" class="form-label">Confirm password</label>
+                <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="ris-form-footer d-flex gap-2">
+            <button type="submit" class="btn btn-ris px-4">Create account</button>
+            <a asp-action="Index" class="btn btn-ris-outline px-4">Cancel</a>
+        </div>
+    </form>
+</section>

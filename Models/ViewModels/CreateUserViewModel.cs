@@ -1,0 +1,30 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace HospitalSystem.Models.ViewModels;
+
+public class CreateUserViewModel
+{
+    [Required(ErrorMessage = "Please enter the user's full name.")]
+    [StringLength(100, ErrorMessage = "The full name cannot be longer than 100 characters.")]
+    [Display(Name = "Full name")]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please enter an email address.")]
+    [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+    [StringLength(150, ErrorMessage = "The email cannot be longer than 150 characters.")]
+    public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please choose a role.")]
+    public UserRole Role { get; set; } = UserRole.Staff;
+
+    [Required(ErrorMessage = "Please enter a temporary password.")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "The password must be at least 8 characters long.")]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please confirm the password.")]
+    [DataType(DataType.Password)]
+    [Compare(nameof(Password), ErrorMessage = "The passwords do not match.")]
+    [Display(Name = "Confirm password")]
+    public string ConfirmPassword { get; set; } = string.Empty;
+}

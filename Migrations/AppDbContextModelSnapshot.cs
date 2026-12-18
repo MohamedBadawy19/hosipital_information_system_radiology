@@ -128,7 +128,7 @@ namespace HospitalSystem.Migrations
 
                     b.ToTable("users", null, t =>
                         {
-                            t.HasCheckConstraint("ck_users_role_id", "role_id IN (1, 2)");
+                            t.HasCheckConstraint("ck_users_role_id", "role_id IN (1, 2, 3, 4)");
                         });
                 });
 

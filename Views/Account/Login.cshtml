@@ -1,13 +1,18 @@
 @model LoginViewModel
 @{
-    ViewData["Title"] = "Staff Login";
+    ViewData["Title"] = "Sign in";
 }
 
 <div class="ris-login">
     <section class="ris-card ris-login-card">
         <div class="ris-eyebrow">Radiology Information System</div>
-        <h1>Staff sign in</h1>
-        <p>Sign in with your authorised staff account to access patient records.</p>
+        <h1>Sign in</h1>
+        <p>Sign in with your account to continue.</p>
+
+        @if (TempData["Success"] is string successMessage)
+        {
+            <div class="alert alert-success" role="status">@successMessage</div>
+        }
 
         <form asp-controller="Account" asp-action="Login" method="post" class="ris-form">
             @if (!ViewData.ModelState.IsValid)
@@ -15,30 +20,30 @@
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
             }
 
+            <input type="hidden" asp-for="ReturnUrl" />
+
             <div class="mb-3">
                 <label asp-for="Email" class="form-label">Email address</label>
-                <input asp-for="Email"
-                       type="email"
-                       class="form-control"
-                       autocomplete="username"
-                       placeholder="Enter your email" />
+                <input asp-for="Email" type="email" class="form-control"
+                       autocomplete="username" placeholder="Enter your email" />
                 <span asp-validation-for="Email" class="text-danger small"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Password" class="form-label">Password</label>
-                <input asp-for="Password"
-                       type="password"
-                       class="form-control"
-                       autocomplete="current-password"
-                       placeholder="Enter your password" />
+                <input asp-for="Password" type="password" class="form-control"
+                       autocomplete="current-password" placeholder="Enter your password" />
                 <span asp-validation-for="Password" class="text-danger small"></span>
             </div>
 
             <button type="submit" class="btn btn-ris w-100 py-2">Sign in</button>
         </form>
 
-        <a asp-controller="Home" asp-action="Index" class="d-inline-block mt-4 text-decoration-none">
+        <p class="mt-3 mb-0 small">
+            New patient? <a asp-controller="Account" asp-action="Register">Create an account</a>
+        </p>
+
+        <a asp-controller="Home" asp-action="Index" class="d-inline-block mt-3 text-decoration-none">
             &larr; Return to home
         </a>
     </section>

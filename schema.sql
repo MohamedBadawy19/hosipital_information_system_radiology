@@ -14,7 +14,7 @@ CREATE TABLE users (
     is_active boolean NOT NULL DEFAULT TRUE,
     created_at timestamp without time zone NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     CONSTRAINT "PK_users" PRIMARY KEY (user_id),
-    CONSTRAINT ck_users_role_id CHECK (role_id IN (1, 2))
+    CONSTRAINT ck_users_role_id CHECK (role_id IN (1, 2, 3, 4))
 );
 
 CREATE TABLE patients (

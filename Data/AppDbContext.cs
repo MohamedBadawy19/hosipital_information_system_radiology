@@ -6,6 +6,7 @@ namespace HospitalSystem.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+
     public DbSet<Patient> Patients => Set<Patient>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -13,7 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<User>(entity =>
         {
             entity.ToTable("users", table => table.HasCheckConstraint(
-                "ck_users_role_id", "role_id IN (1, 2)"));
+                "ck_users_role_id", "role_id IN (1, 2, 3, 4)"));
 
             entity.HasKey(user => user.UserId);
             entity.Property(user => user.UserId).HasColumnName("user_id").ValueGeneratedOnAdd();
