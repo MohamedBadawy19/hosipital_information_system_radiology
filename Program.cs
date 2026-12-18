@@ -17,6 +17,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 
+builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IPhotoStorageService, PhotoStorageService>();
 
 
