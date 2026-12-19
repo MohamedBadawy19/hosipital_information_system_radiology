@@ -26,6 +26,8 @@ builder.Services.AddScoped<IVisitService, VisitService>();
 
 //  authentication, authorization policies, account services
 builder.Services.AddAccountServices();
+
+builder.Services.AddHospitalPortalServices();
 var app = builder.Build();
 
 

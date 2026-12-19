@@ -1,0 +1,81 @@
+
+@model HospitalSystem.ViewModels.DoctorProfileEditViewModel
+
+@{
+    ViewData["Title"] = "Edit Doctor Profile";
+    var doctorId = ViewContext.RouteData.Values["id"];
+}
+
+<div class="container mt-4">
+
+    <h2>Edit Doctor Profile</h2>
+
+    <p class="text-muted">
+        Update your professional information.
+    </p>
+
+    <div class="card mt-3 shadow-sm">
+        <div class="card-body">
+
+            <form asp-action="Edit"
+                  asp-route-id="@doctorId"
+                  method="post">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Specialty"
+                           class="form-label">
+                    </label>
+
+                    <input asp-for="Specialty"
+                           class="form-control"
+                           placeholder="Enter your specialty" />
+
+                    <span asp-validation-for="Specialty"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Bio"
+                           class="form-label">
+                    </label>
+
+                    <textarea asp-for="Bio"
+                              class="form-control"
+                              rows="5"
+                              placeholder="Write your professional biography">
+                    </textarea>
+
+                    <span asp-validation-for="Bio"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <div class="d-flex gap-2">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Save Changes
+                    </button>
+
+                    <a asp-action="Details"
+                       asp-route-id="@doctorId"
+                       class="btn btn-secondary">
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,58 @@
+
+@model System.Collections.Generic.IReadOnlyList<HospitalSystem.ViewModels.DoctorProfileViewModel>
+
+@{
+    ViewData["Title"] = "Doctor";
+}
+
+<div class="container mt-4">
+    <h2>Our Doctors</h2>
+    <p class="text-muted">View the doctors and their specialties.</p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">
+            No doctors are currently available.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Specialty</th>
+                        <th>Biography</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var doctor in Model)
+                    {
+                        <tr>
+                            <td>@doctor.FullName</td>
+                            <td>@doctor.Email</td>
+                            <td>@doctor.Specialty</td>
+                            <td>
+                                @(string.IsNullOrWhiteSpace(doctor.Bio)
+                                    ? "No biography available."
+                                    : doctor.Bio)
+                            </td>
+                            <td>
+                                <a asp-controller="Doctor"
+                                   asp-action="Details"
+                                   asp-route-id="@doctor.DoctorId"
+                                   class="btn btn-primary btn-sm">
+                                    View Profile
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
