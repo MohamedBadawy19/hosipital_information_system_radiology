@@ -301,14 +301,20 @@
 
             @if (User.Identity?.IsAuthenticated == true)
             {
-                @if (!User.IsInRole("Patient"))
-                {
-                    <a class="ris-nav-link"
-                       asp-controller="Patients"
-                       asp-action="Index">
-                        Patients
-                    </a>
-                }
+@if (!User.IsInRole("Patient"))
+{
+    <a class="ris-nav-link"
+       asp-controller="Patients"
+       asp-action="Index">
+        Patients
+    </a>
+
+    <a class="ris-nav-link"
+       asp-controller="ScanRequests"
+       asp-action="Index">
+        Scans
+    </a>
+}
 
                 <a class="ris-nav-link"
                    asp-controller="Doctor"
@@ -327,10 +333,11 @@
 
                 @if (User.IsInRole("Patient"))
                 {
-                    <a asp-controller="Patients"
-                    asp-action="MyProfile">
-                        My Profile
-                    </a>
+                   <a class="ris-nav-link"
+   asp-controller="Patients"
+   asp-action="MyProfile">
+    My Profile
+</a>
                 }
 
                 @if (User.IsInRole("Admin"))
@@ -393,4 +400,3 @@
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
-
