@@ -107,6 +107,8 @@ public class PatientService : IPatientService
                 ? null
                 : model.Email.Trim(),
              UserId = null, //this means the patient exists in the hospital system but has not yet linked an online account.
+            CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+
         };
 
         string? newPhotoPath = null;
@@ -163,7 +165,8 @@ public class PatientService : IPatientService
             ? null
             : model.Email.Trim();
 
-        patient.UpdatedAt = DateTime.Now;
+        patient.UpdatedAt =  DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
 
         var oldPhotoPath = patient.PhotoPath;
         string? newPhotoPath = null;
@@ -256,8 +259,10 @@ public class PatientService : IPatientService
 
         if (alreadyLinked)
             return false;
-
-        patient.UserId = userId;
+            
+        patient.UserId = user.UserId;
+        if (string.IsNullOrWhiteSpace(patient.Email))
+            patient.Email = user.Email;
 
         try
         {

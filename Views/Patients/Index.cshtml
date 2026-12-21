@@ -10,7 +10,16 @@
         <h1>Patient register</h1>
         <p>Browse and maintain patient records.</p>
     </div>
-    <a asp-controller="Patients" asp-action="Create" class="btn btn-ris px-4">+ Add patient</a>
+    @if (User.IsInRole("Admin") || User.IsInRole("Staff")) {
+    <a asp-controller="Patients" asp-action="Create" class="btn btn-ris px-4">+ Add patient</a> }
+@if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+{
+    <a asp-controller="Patients"
+       asp-action="LinkAccount"
+       class="btn btn-primary">
+        Link Patient Account
+    </a>
+}
 </div>
 @if (TempData["Success"] is string successMessage)
 {
@@ -47,8 +56,8 @@
                         <td colspan="6" class="p-4">
                             <div class="text-center py-3">
                                 <h3 class="h5" style="font-family: var(--ris-serif);">No patients registered yet</h3>
-                                <p class="text-secondary mb-3">Create the first patient record to get started.</p>
-                                <a asp-action="Create" class="btn btn-ris">Register a patient</a>
+                                
+                                @if (User.IsInRole("Admin") || User.IsInRole("Staff")) {<p class="text-secondary mb-3">Create the first patient record to get started.</p> <a asp-action="Create" class="btn btn-ris">Register a patient</a>}
                             </div>
                         </td>
                     </tr>
@@ -75,19 +84,30 @@
                             <td>@patient.Phone</td>
                             <td class="text-end text-nowrap">
                                 <a asp-controller="Patients"
+   asp-action="Profile"
+   asp-route-id="@patient.PatientId"
+   class="btn btn-sm btn-ris-outline">
+    View
+</a>
+@if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+{
+                                <a asp-controller="Patients"
                                    asp-action="Edit"
                                    asp-route-id="@patient.PatientId"
                                    class="btn btn-sm btn-ris-outline me-1">
                                     Edit
                                 </a>
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-danger"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#deleteModal"
-                                        data-id="@patient.PatientId"
-                                        data-name="@patient.FullName">
-                                    Delete
-                                </button>
+
+    <button type="button"
+            class="btn btn-sm btn-outline-danger"
+            data-bs-toggle="modal"
+            data-bs-target="#deleteModal"
+            data-id="@patient.PatientId"
+            data-name="@patient.FullName">
+        Delete
+    </button>
+}
+
                             </td>
                         </tr>
                     }
