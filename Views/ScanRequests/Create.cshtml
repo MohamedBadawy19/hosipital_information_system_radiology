@@ -1,0 +1,46 @@
+@model ScanRequestFormViewModel
+@{ ViewData["Title"] = "Request a scan"; }
+
+<div class="ris-page-heading"><h1>Request a scan</h1></div>
+
+<form asp-action="Create" method="post" class="ris-card ris-form">
+    <div class="p-4">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="mb-3">
+            <label asp-for="PatientId" class="form-label"></label>
+            <select asp-for="PatientId" asp-items="Model.Patients" class="form-select">
+                <option value="0">Choose a patient</option>
+            </select>
+            <span asp-validation-for="PatientId" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="VisitId" class="form-label"></label>
+            <select asp-for="VisitId" asp-items="Model.Visits" class="form-select">
+                <option value="">No related visit</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Modality" class="form-label"></label>
+            <select asp-for="Modality" class="form-select">
+                <option value="">Choose a modality</option>
+                @foreach (var modality in ScanRequestFormViewModel.Modalities)
+                {
+                    <option>@modality</option>
+                }
+            </select>
+            <span asp-validation-for="Modality" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="BodyPart" class="form-label"></label>
+            <input asp-for="BodyPart" class="form-control" />
+            <span asp-validation-for="BodyPart" class="text-danger"></span>
+        </div>
+        <label asp-for="ClinicalNotes" class="form-label"></label>
+        <textarea asp-for="ClinicalNotes" class="form-control" rows="4"></textarea>
+        <span asp-validation-for="ClinicalNotes" class="text-danger"></span>
+    </div>
+    <div class="ris-form-footer d-flex gap-2">
+        <button type="submit" class="btn btn-ris">Request scan</button>
+        <a class="btn btn-ris-outline" asp-action="Index">Cancel</a>
+    </div>
+</form>

@@ -1,0 +1,20 @@
+@model FileUploadViewModel
+
+<form asp-controller="PatientFiles" asp-action="Upload" method="post" enctype="multipart/form-data"
+      class="ris-form ris-form-footer row g-2 align-items-end">
+    <input type="hidden" name="PatientId" value="@Model.PatientId" />
+    <input type="hidden" name="ScanRequestId" value="@Model.ScanRequestId" />
+    <div class="col-md-3">
+        <label class="form-label" for="Category">Category</label>
+        <select class="form-select" id="Category" name="Category">
+            <option>Scan</option>
+            <option>Report</option>
+            <option>Referral</option>
+        </select>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" for="File">File (PDF, JPG, PNG or DCM, up to 20 MB)</label>
+        <input class="form-control" type="file" id="File" name="File" accept=".pdf,.jpg,.jpeg,.png,.dcm" required />
+    </div>
+    <div class="col-md-3"><button type="submit" class="btn btn-ris w-100">Upload file</button></div>
+</form>

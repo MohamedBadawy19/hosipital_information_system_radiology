@@ -13,6 +13,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Appointment> Appointments { get; set; }
     public DbSet<Visit> Visits { get; set; }
 
+    public DbSet<ScanRequest> ScanRequests => Set<ScanRequest>();
+    public DbSet<PatientFile> PatientFiles => Set<PatientFile>();
+
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -149,6 +152,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                     .IsRequired();
             });
 
+
+        modelBuilder.ConfigureRadiology();
 
         //Visit relationships with patient, doctor,appointments:
 

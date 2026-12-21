@@ -28,6 +28,7 @@ builder.Services.AddScoped<IVisitService, VisitService>();
 builder.Services.AddAccountServices();
 
 builder.Services.AddHospitalPortalServices();
+builder.Services.AddRadiologyServices();
 var app = builder.Build();
 
 
