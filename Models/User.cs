@@ -26,6 +26,10 @@ public class User
     public bool IsActive { get; set; } = true;
 
     public DateTime CreatedAt { get; set; }
-
+    
+    //patient records created by this user:
     public ICollection<Patient> CreatedPatients { get; set; } = new List<Patient>();
+    
+    // Patient record belonging to this account, if the user is a patient.
+    public Patient? PatientProfile { get; set; }
 }

@@ -105,7 +105,9 @@ public class PatientService : IPatientService
             Phone = model.Phone.Trim(),
             Email = string.IsNullOrWhiteSpace(model.Email)
                 ? null
-                : model.Email.Trim()
+                : model.Email.Trim(),
+             UserId = null, //this means the patient exists in the hospital system but has not yet linked an online account.
+            CreatedAt = DateTime.UtcNow
         };
 
         string? newPhotoPath = null;
@@ -189,4 +191,195 @@ public class PatientService : IPatientService
         return true;
     }
 
+
+    //The following query loads:
+    // - Patient details.
+    // - All visits belonging to that patient.
+    // - The doctor associated with each visit, including their user account.
+    // - The appointment associated with each visit, if one exists.
+        public async Task<Patient?> GetWithVisitHistoryAsync(int patientId)
+    {
+        return await _context.Patients
+            .AsNoTracking() //read-only profile page
+            .Include(p => p.Visits)
+                .ThenInclude(v => v.Doctor)
+                    .ThenInclude(d => d!.User)
+            .Include(p => p.Visits)
+                .ThenInclude(v => v.Appointment)
+            .FirstOrDefaultAsync(p => p.PatientId == patientId);
+    }
+
+    // Get patient records without linked accounts
+    public async Task<IReadOnlyList<Patient>> GetUnlinkedPatientsAsync()
+    {
+        return await _context.Patients
+            .AsNoTracking()
+            .Where(p => p.UserId == null)
+            .OrderBy(p => p.FullName)
+            .ToListAsync();
+    }
+
+    // Get registered Patient accounts that are not linked
+    public async Task<IReadOnlyList<User>> GetUnlinkedPatientAccountsAsync()
+    {
+        return await _context.Users
+            .AsNoTracking()
+            .Where(u =>
+                u.RoleId == UserRole.Patient &&
+                u.IsActive &&
+                !_context.Patients.Any(p => p.UserId == u.UserId))
+            .OrderBy(u => u.FullName)
+            .ToListAsync();
+    }
+
+    // Link the selected account to the patient record
+    public async Task<bool> LinkAccountAsync(int patientId, int userId)
+    {
+        var patient = await _context.Patients
+            .FirstOrDefaultAsync(p => p.PatientId == patientId);
+
+        if (patient == null || patient.UserId != null)
+            return false;
+
+        var user = await _context.Users
+            .FirstOrDefaultAsync(u => u.UserId == userId);
+
+        if (user == null ||
+            user.RoleId != UserRole.Patient ||
+            !user.IsActive)
+        {
+            return false;
+        }
+
+        // Do not allow an account to be linked to another patient record.
+        var alreadyLinked = await _context.Patients
+            .AnyAsync(p => p.UserId == userId);
+
+        if (alreadyLinked)
+            return false;
+
+        patient.UserId = userId;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            // The unique index also protects against simultaneous linking attempts.
+            return false;
+        }
+    }
+
+    // Retrieve a patient's own history using their login ID
+    // This method is important for authorization. 
+    // The patient does not choose their patient ID. 
+    // We derive their patient record from the authenticated account ID.
+    public async Task<Patient?> GetWithVisitHistoryForUserAsync(int userId)
+    {
+        return await _context.Patients
+            .AsNoTracking()
+            .Include(p => p.Visits)
+                .ThenInclude(v => v.Doctor)
+                    .ThenInclude(d => d!.User)
+            .Include(p => p.Visits)
+                .ThenInclude(v => v.Appointment)
+            .FirstOrDefaultAsync(p => p.UserId == userId); 
+            // Instead of searching by PatientId, we're searching by the 
+            // UserId belonging to the currently authenticated account.
+            // And UserId itself must be retrieved from the authenticated user's identity,
+            // not from a URL, form, or query parameter supplied by the patient, and the patient can not change it
+    }
+
+
+        public async Task<PatientsListViewModel> GetPatientsForDoctorAsync(
+        int userId,
+        int page = 1,
+        int pageSize = 10)
+    {
+        // Resolve the doctor using the authenticated user's ID.
+        var doctorId = await _context.Doctors
+            .Where(d => d.UserId == userId)
+            .Select(d => (int?)d.DoctorId)
+            .FirstOrDefaultAsync();
+
+        if (doctorId == null)
+            return new PatientsListViewModel();
+
+        // Include patients with either a visit or an appointment
+        // belonging to this doctor.
+        var query = _context.Patients
+            .AsNoTracking()
+            .Where(p =>
+                p.Visits.Any(v => v.DoctorId == doctorId.Value) ||
+                _context.Appointments.Any(a =>
+                    a.PatientId == p.PatientId &&
+                    a.DoctorId == doctorId.Value));
+
+        // Use the same pagination rules as your existing method.
+        var allowedPageSizes = new[] { 10, 25, 50, 100 };
+
+        if (!allowedPageSizes.Contains(pageSize))
+            pageSize = 10;
+
+        var totalPatients = await query.CountAsync();
+
+        var totalPages = (int)Math.Ceiling(
+            totalPatients / (double)pageSize);
+
+        page = Math.Max(1, Math.Min(page, Math.Max(totalPages, 1)));
+
+        var patients = await query
+            .OrderBy(p => p.PatientId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(p => new PatientViewModel
+            {
+                PatientId = p.PatientId,
+                FullName = p.FullName,
+                DateOfBirth = p.DateOfBirth,
+                Phone = p.Phone,
+                PhotoPath = p.PhotoPath
+            })
+            .ToListAsync();
+
+        return new PatientsListViewModel
+        {
+            Patients = patients,
+            CurrentPage = page,
+            TotalPages = totalPages,
+            PageSize = pageSize
+        };
+    }
+
+    public async Task<Patient?> GetWithVisitHistoryForDoctorAsync(
+    int patientId,
+    int userId)
+{
+    var doctorId = await _context.Doctors
+        .Where(d => d.UserId == userId)
+        .Select(d => (int?)d.DoctorId)
+        .FirstOrDefaultAsync();
+
+    if (doctorId == null)
+        return null;
+
+    return await _context.Patients
+        .AsNoTracking()
+        .Where(p =>
+            p.PatientId == patientId &&
+            (
+                p.Visits.Any(v => v.DoctorId == doctorId.Value) ||
+                _context.Appointments.Any(a =>
+                    a.PatientId == p.PatientId &&
+                    a.DoctorId == doctorId.Value)
+            ))
+        .Include(p => p.Visits)
+            .ThenInclude(v => v.Doctor)
+                .ThenInclude(d => d!.User)
+        .Include(p => p.Visits)
+            .ThenInclude(v => v.Appointment)
+        .FirstOrDefaultAsync();
+}
 }

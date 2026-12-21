@@ -35,28 +35,74 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
 
         modelBuilder.Entity<Patient>(entity =>
-        {
-            entity.ToTable("patients");
+{
+    entity.ToTable("patients");
 
-            entity.HasKey(patient => patient.PatientId);
-            entity.Property(patient => patient.PatientId).HasColumnName("patient_id").ValueGeneratedOnAdd();
-            entity.Property(patient => patient.CreatedBy).HasColumnName("created_by").IsRequired();
-            entity.Property(patient => patient.FullName).HasColumnName("full_name").HasMaxLength(100).IsRequired();
-            entity.Property(patient => patient.DateOfBirth).HasColumnName("date_of_birth").HasColumnType("date").IsRequired();
-            entity.Property(patient => patient.Phone).HasColumnName("phone").HasMaxLength(20).IsRequired();
-            entity.Property(patient => patient.Email).HasColumnName("email").HasMaxLength(150);
-            entity.Property(patient => patient.PhotoPath).HasColumnName("photo_path").HasMaxLength(255);
-            entity.Property(patient => patient.CreatedAt).HasColumnName("created_at")
-                .HasColumnType("timestamp without time zone").HasDefaultValueSql("CURRENT_TIMESTAMP").IsRequired();
-            entity.Property(patient => patient.UpdatedAt).HasColumnName("updated_at")
-                .HasColumnType("timestamp without time zone");
+    entity.HasKey(patient => patient.PatientId);
+    entity.Property(patient => patient.PatientId)
+        .HasColumnName("patient_id")
+        .ValueGeneratedOnAdd();
 
-            entity.HasOne(patient => patient.CreatedByUser)
-                .WithMany(user => user.CreatedPatients)
-                .HasForeignKey(patient => patient.CreatedBy)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_patients_users_created_by");
-        });
+    entity.Property(patient => patient.CreatedBy)
+        .HasColumnName("created_by")
+        .IsRequired();
+
+    // Link to the patient's own account (nullable).
+    entity.Property(patient => patient.UserId)
+        .HasColumnName("user_id");
+
+    entity.Property(patient => patient.FullName)
+        .HasColumnName("full_name")
+        .HasMaxLength(100)
+        .IsRequired();
+
+    entity.Property(patient => patient.DateOfBirth)
+        .HasColumnName("date_of_birth")
+        .HasColumnType("date")
+        .IsRequired();
+
+    entity.Property(patient => patient.Phone)
+        .HasColumnName("phone")
+        .HasMaxLength(20)
+        .IsRequired();
+
+    entity.Property(patient => patient.Email)
+        .HasColumnName("email")
+        .HasMaxLength(150);
+
+    entity.Property(patient => patient.PhotoPath)
+        .HasColumnName("photo_path")
+        .HasMaxLength(255);
+
+    entity.Property(patient => patient.CreatedAt)
+        .HasColumnName("created_at")
+        .HasColumnType("timestamp without time zone")
+        .HasDefaultValueSql("CURRENT_TIMESTAMP")
+        .IsRequired();
+
+    entity.Property(patient => patient.UpdatedAt)
+        .HasColumnName("updated_at")
+        .HasColumnType("timestamp without time zone");
+
+    // Relationship 1: The user who created the patient record.
+    entity.HasOne(patient => patient.CreatedByUser)
+        .WithMany(user => user.CreatedPatients)
+        .HasForeignKey(patient => patient.CreatedBy)
+        .OnDelete(DeleteBehavior.Restrict)
+        .HasConstraintName("fk_patients_users_created_by");
+
+    // Relationship 2: The user account belonging to the patient.
+    entity.HasOne(patient => patient.UserAccount)
+        .WithOne(user => user.PatientProfile)
+        .HasForeignKey<Patient>(patient => patient.UserId)
+        .OnDelete(DeleteBehavior.Restrict)
+        .HasConstraintName("fk_patients_users_user_id");
+
+    // Each user account can belong to at most one patient record.
+    entity.HasIndex(patient => patient.UserId)
+        .IsUnique()
+        .HasDatabaseName("ux_patients_user_id");
+});
         
         modelBuilder.Entity<Doctor>(entity =>
             {
@@ -152,11 +198,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         //Visit relationships with patient, doctor,appointments:
 
-        modelBuilder.Entity<Visit>()
-            .HasOne(v => v.Patient)
-            .WithMany()
-            .HasForeignKey(v => v.PatientId)
-            .OnDelete(DeleteBehavior.Restrict);
+modelBuilder.Entity<Visit>()
+    .HasOne(v => v.Patient)
+    .WithMany(p => p.Visits)
+    .HasForeignKey(v => v.PatientId)
+    .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Visit>()
             .HasOne(v => v.Doctor)
@@ -173,9 +219,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Visit>()
             .HasIndex(v => v.AppointmentId)
             .IsUnique();
-    
+
             
-        
     }
 
 

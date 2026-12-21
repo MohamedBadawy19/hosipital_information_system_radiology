@@ -5,6 +5,9 @@ public class Appointment
     public int AppointmentId { get; set; }
 
     // Navigation properties
-    public ICollection<Visit> Visits { get; set; }
-        = new List<Visit>();
+    public Visit? Visit { get; set; }
+
+    public int PatientId { get; set; }
+
+    public int DoctorId { get; set; }
 }

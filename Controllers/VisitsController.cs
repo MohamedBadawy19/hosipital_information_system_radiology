@@ -12,6 +12,7 @@ public class VisitsController(IVisitService visitService) : Controller
 {
     // Display the visit history of a selected patient.
     [HttpGet]
+    [Authorize(Roles = "Staff,Doctor,Admin")]
     public async Task<IActionResult> Index(int patientId)
     {
         if (patientId <= 0)
@@ -26,6 +27,7 @@ public class VisitsController(IVisitService visitService) : Controller
 
     // Display the form for creating a visit.
     [HttpGet]
+    [Authorize(Roles = "Staff,Doctor,Admin")]
     public async Task<IActionResult> Create(int? patientId)
     {
         var model = new VisitFormViewModel();
@@ -40,6 +42,7 @@ public class VisitsController(IVisitService visitService) : Controller
 
     // Process the creation form.
     [HttpPost]
+    [Authorize(Roles = "Staff,Doctor,Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VisitFormViewModel model)
     {
