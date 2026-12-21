@@ -95,7 +95,8 @@ public class DoctorController : Controller
         var viewModel = new DoctorProfileEditViewModel
         {
             Specialty = doctor.Specialty,
-            Bio = doctor.Bio
+            Bio = doctor.Bio,
+            CalendarId = User.IsInRole(UserRole.Admin.ToString()) ? doctor.CalendarId : null
         };
 
         return View(viewModel);
@@ -128,6 +129,13 @@ public class DoctorController : Controller
 
         if (!updated)
             return NotFound();
+
+        if (User.IsInRole(UserRole.Admin.ToString()))
+        {
+            var calendarUpdated = await _doctorService.UpdateCalendarIdAsync(id, model.CalendarId);
+            if (!calendarUpdated)
+                return NotFound();
+        }
 
         TempData["Success"] =
             "Doctor profile updated successfully.";
