@@ -49,7 +49,6 @@ public sealed class AppointmentService(
         query = actor.Role switch
         {
             UserRole.Patient => query.Where(patient => patient.Email == actor.Email),
-            UserRole.Doctor => query.Where(patient => patient.Visits.Any(visit => visit.Doctor != null && visit.Doctor.UserId == actor.UserId)),
             UserRole.Staff or UserRole.Admin => query,
             _ => query.Where(_ => false)
         };
@@ -91,7 +90,8 @@ public sealed class AppointmentService(
     public async Task<IReadOnlyList<TimeOnly>> GetAvailableSlotsAsync(
         int doctorId,
         DateOnly date,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int? patientId = null)
     {
         if (CloseHour <= OpenHour || date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             return [];
@@ -104,7 +104,8 @@ public sealed class AppointmentService(
 
         var dayStart = date.ToDateTime(TimeOnly.MinValue);
         var occupiedStarts = await db.Appointments
-            .Where(appointment => appointment.DoctorId == doctorId
+            .Where(appointment => (appointment.DoctorId == doctorId
+                || (patientId.HasValue && appointment.PatientId == patientId.Value))
                 && appointment.Status == AppointmentStatus.Booked
                 && appointment.StartTime >= dayStart
                 && appointment.StartTime < dayStart.AddDays(1))
@@ -132,6 +133,9 @@ public sealed class AppointmentService(
         AppointmentActor actor,
         CancellationToken cancellationToken = default)
     {
+        if (actor.Role == UserRole.Doctor)
+            return AppointmentResult.Failure("Doctors cannot book appointments. Patients, staff, or administrators can create bookings.");
+
         var validationError = await ValidateBookingAsync(
             patientId, doctorId, start, reason, actor, excludedAppointmentId: null, cancellationToken);
         if (validationError is not null)
@@ -233,6 +237,34 @@ public sealed class AppointmentService(
         return AppointmentResult.Success(appointment);
     }
 
+    public async Task<AppointmentResult> CompleteAsync(
+        int id,
+        AppointmentActor actor,
+        CancellationToken cancellationToken = default)
+    {
+        if (actor.Role is not (UserRole.Admin or UserRole.Doctor))
+            return AppointmentResult.Failure("Only an administrator or doctor can complete an appointment.");
+
+        var appointment = await db.Appointments
+            .Include(item => item.Doctor)
+            .SingleOrDefaultAsync(item => item.AppointmentId == id, cancellationToken);
+        if (appointment is null)
+            return AppointmentResult.Failure("Appointment not found.");
+        if (actor.Role == UserRole.Doctor && appointment.Doctor.UserId != actor.UserId)
+            return AppointmentResult.Failure("Doctors can complete only their own appointments.");
+        if (appointment.Status != AppointmentStatus.Booked)
+            return AppointmentResult.Failure("Only booked appointments can be completed.");
+        if (appointment.StartTime > DateTime.Now)
+            return AppointmentResult.Failure("An appointment can be completed after its scheduled time.");
+        if (!await db.Visits.AnyAsync(visit => visit.AppointmentId == id, cancellationToken))
+            return AppointmentResult.Failure("This appointment is not linked to a visit yet.");
+
+        appointment.Status = AppointmentStatus.Completed;
+        appointment.UpdatedAt = DateTime.Now;
+        await db.SaveChangesAsync(cancellationToken);
+        return AppointmentResult.Success(appointment);
+    }
+
     private async Task<string?> ValidateBookingAsync(
         int patientId,
         int doctorId,
@@ -272,9 +304,7 @@ public sealed class AppointmentService(
 
         if (actor.Role == UserRole.Patient && patient.Email != actor.Email)
             return "Patients can only book appointments for themselves.";
-        if (actor.Role == UserRole.Doctor && doctor.UserId != actor.UserId)
-            return "Doctors can only book appointments with themselves.";
-        if (actor.Role is not (UserRole.Patient or UserRole.Doctor or UserRole.Staff or UserRole.Admin))
+        if (actor.Role is not (UserRole.Patient or UserRole.Staff or UserRole.Admin))
             return "You are not allowed to book appointments.";
 
         var end = start.AddMinutes(SlotMinutes);

@@ -42,6 +42,25 @@
                 </p>
             </div>
 
+            @if (ViewBag.CanManageOwnCalendar == true)
+            {
+                <div class="mb-3">
+                    <strong>Google Calendar:</strong>
+                    @if (ViewBag.GoogleCalendarEmail is string calendarEmail && !string.IsNullOrWhiteSpace(calendarEmail))
+                    {
+                        <p class="mb-1">Connected to @calendarEmail</p>
+                        <form asp-controller="GoogleCalendar" asp-action="Disconnect" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Disconnect Google Calendar</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="mb-1">Not connected</p>
+                        <a asp-controller="GoogleCalendar" asp-action="Connect" class="btn btn-sm btn-outline-primary">Connect Google Calendar</a>
+                    }
+                </div>
+            }
+
             <div class="d-flex gap-2">
 
                 <a asp-action="Index"

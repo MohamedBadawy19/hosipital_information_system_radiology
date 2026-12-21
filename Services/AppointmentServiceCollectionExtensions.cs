@@ -7,7 +7,8 @@ public static class AppointmentServiceCollectionExtensions
         if (string.Equals(configuration["Calendar:Provider"], "Google", StringComparison.OrdinalIgnoreCase))
         {
             services.AddHttpClient("GoogleOAuth", client => client.Timeout = TimeSpan.FromSeconds(10));
-            services.AddSingleton<IGoogleCalendarAccessTokenProvider, GoogleCalendarAccessTokenProvider>();
+            services.AddScoped<IGoogleCalendarCredentialStore, GoogleCalendarCredentialStore>();
+            services.AddScoped<IGoogleCalendarAccessTokenProvider, GoogleCalendarAccessTokenProvider>();
             services.AddHttpClient<ICalendarService, GoogleCalendarService>(client => client.Timeout = TimeSpan.FromSeconds(5));
         }
         else

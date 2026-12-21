@@ -6,7 +6,7 @@ namespace HospitalSystem.Services;
 
 public interface IGoogleCalendarAccessTokenProvider
 {
-    Task<GoogleCalendarTokenResult> GetAccessTokenAsync(CancellationToken cancellationToken = default);
+    Task<GoogleCalendarTokenResult> GetAccessTokenAsync(int doctorId, CancellationToken cancellationToken = default);
 }
 
 public sealed record GoogleCalendarTokenResult(bool Configured, string? AccessToken, string? Error = null);
@@ -18,48 +18,40 @@ public sealed record GoogleCalendarTokenResult(bool Configured, string? AccessTo
 public sealed class GoogleCalendarAccessTokenProvider(
     IHttpClientFactory clients,
     IConfiguration configuration,
+    IGoogleCalendarCredentialStore credentials,
     ILogger<GoogleCalendarAccessTokenProvider> logger) : IGoogleCalendarAccessTokenProvider
 {
-    private readonly SemaphoreSlim _refreshLock = new(1, 1);
-    private string? _accessToken;
-    private DateTimeOffset _expiresAt;
-
     public async Task<GoogleCalendarTokenResult> GetAccessTokenAsync(
+        int doctorId,
         CancellationToken cancellationToken = default)
     {
         var clientId = configuration["GoogleCalendar:ClientId"];
         var clientSecret = configuration["GoogleCalendar:ClientSecret"];
-        var refreshToken = configuration["GoogleCalendar:RefreshToken"];
-        if (string.IsNullOrWhiteSpace(clientId)
-            || string.IsNullOrWhiteSpace(clientSecret)
-            || string.IsNullOrWhiteSpace(refreshToken))
+        if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
         {
-            return new(false, null, "Google OAuth client credentials and refresh token are not configured.");
+            return new(false, null, "Google OAuth client credentials are not configured.");
         }
 
-        if (HasUsableToken())
-            return new(true, _accessToken);
+        var doctorCredentials = await credentials.GetAsync(doctorId, cancellationToken);
+        if (doctorCredentials is null)
+            return new(false, null, "This doctor has not connected a Google Calendar.");
 
-        await _refreshLock.WaitAsync(cancellationToken);
         try
         {
-            if (HasUsableToken())
-                return new(true, _accessToken);
-
             using var response = await clients.CreateClient("GoogleOAuth").PostAsync(
                 "https://oauth2.googleapis.com/token",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["client_id"] = clientId,
                     ["client_secret"] = clientSecret,
-                    ["refresh_token"] = refreshToken,
+                    ["refresh_token"] = doctorCredentials.RefreshToken,
                     ["grant_type"] = "refresh_token"
                 }),
                 cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
-                logger.LogWarning("Google OAuth token refresh failed with HTTP {StatusCode}.", (int)response.StatusCode);
+                logger.LogWarning("Google OAuth token refresh failed for doctor {DoctorId} with HTTP {StatusCode}.", doctorId, (int)response.StatusCode);
                 return new(true, null, $"Google OAuth token refresh returned HTTP {(int)response.StatusCode}.");
             }
 
@@ -67,13 +59,11 @@ public sealed class GoogleCalendarAccessTokenProvider(
             if (string.IsNullOrWhiteSpace(token?.AccessToken) || token.ExpiresIn <= 0)
                 return new(true, null, "Google OAuth returned an invalid access-token response.");
 
-            _accessToken = token.AccessToken;
-            _expiresAt = DateTimeOffset.UtcNow.AddSeconds(Math.Max(30, token.ExpiresIn - 60));
-            return new(true, _accessToken);
+            return new(true, token.AccessToken);
         }
         catch (HttpRequestException exception)
         {
-            logger.LogWarning(exception, "Could not reach Google's OAuth token endpoint.");
+            logger.LogWarning(exception, "Could not reach Google's OAuth token endpoint for doctor {DoctorId}.", doctorId);
             return new(true, null, "Could not reach Google's OAuth token endpoint.");
         }
         catch (JsonException exception)
@@ -86,14 +76,7 @@ public sealed class GoogleCalendarAccessTokenProvider(
             logger.LogWarning(exception, "Google OAuth token refresh timed out.");
             return new(true, null, "Google OAuth token refresh timed out.");
         }
-        finally
-        {
-            _refreshLock.Release();
-        }
     }
-
-    private bool HasUsableToken() =>
-        !string.IsNullOrWhiteSpace(_accessToken) && DateTimeOffset.UtcNow < _expiresAt;
 
     private sealed class TokenResponse
     {
