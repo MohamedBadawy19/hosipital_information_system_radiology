@@ -40,47 +40,67 @@ public class VisitService : IVisitService
             .FirstOrDefaultAsync(v => v.VisitId == visitId);
     }
 
-    // Create a new visit.
-    public async Task<bool> CreateAsync(Visit visit)
+// Create a new visit.
+public async Task<bool> CreateAsync(Visit visit)
+{
+    // 1. Make sure the patient exists.
+    bool patientExists = await _context.Patients
+        .AnyAsync(p => p.PatientId == visit.PatientId);
+
+    if (!patientExists)
+        return false;
+
+    // 2. Make sure the doctor exists.
+    bool doctorExists = await _context.Doctors
+        .AnyAsync(d => d.DoctorId == visit.DoctorId);
+
+    if (!doctorExists)
+        return false;
+
+    // 3. If an appointment was specified, validate it.
+    if (visit.AppointmentId.HasValue)
     {
-        // Make sure the patient exists.
-        bool patientExists = await _context.Patients
-            .AnyAsync(p => p.PatientId == visit.PatientId);
+        // Retrieve the actual appointment from the database.
+        var appointment = await _context.Appointments
+            .FirstOrDefaultAsync(a =>
+                a.AppointmentId == visit.AppointmentId.Value);
 
-        if (!patientExists)
+        // Make sure the appointment exists.
+        if (appointment == null)
             return false;
 
-        // Make sure the doctor exists.
-        bool doctorExists = await _context.Doctors
-            .AnyAsync(d => d.DoctorId == visit.DoctorId);
-
-        if (!doctorExists)
+        // Make sure the appointment belongs to the selected patient.
+        if (appointment.PatientId != visit.PatientId)
             return false;
 
-        // If an appointment was specified, make sure it exists
-        // and has not already been linked to another visit.
-        if (visit.AppointmentId.HasValue)
-        {
-            bool appointmentExists = await _context.Appointments
-                .AnyAsync(a => a.AppointmentId == visit.AppointmentId.Value);
+        // Make sure the appointment belongs to the selected doctor.
+        if (appointment.DoctorId != visit.DoctorId)
+            return false;
 
-            if (!appointmentExists)
-                return false;
+        // Only booked appointments can be used to create a new visit.
+        if (appointment.Status != AppointmentStatus.Booked)
+            return false;
 
-            bool appointmentAlreadyUsed = await _context.Visits
-                .AnyAsync(v => v.AppointmentId == visit.AppointmentId);
+        // Make sure this appointment has not already been linked to another visit.
+        bool appointmentAlreadyUsed = await _context.Visits
+            .AnyAsync(v => v.AppointmentId == visit.AppointmentId);
 
-            if (appointmentAlreadyUsed) // This checks that an appointment has not already been associated with another visit.
-                                        // Because the relationship between Visit and Appointment is one-to-one.
-                return false; 
-        }
+        if (appointmentAlreadyUsed)
+            return false;
 
-        _context.Visits.Add(visit);
-
-        await _context.SaveChangesAsync();
-
-        return true;
+        // The appointment is now considered completed
+        // because a visit has been recorded for it.
+        appointment.Status = AppointmentStatus.Completed;
     }
+
+    // 4. Add the new visit to the database.
+    _context.Visits.Add(visit);
+
+    // 5. Save the visit and appointment status change together.
+    await _context.SaveChangesAsync();
+
+    return true;
+}
 
     // Update an existing visit.
     public async Task<bool> UpdateAsync(Visit visit)
