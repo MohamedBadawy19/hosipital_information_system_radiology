@@ -1,0 +1,21 @@
+@model ScanReportViewModel
+@{ ViewData["Title"] = "Write report"; }
+
+<div class="ris-page-heading">
+    <h1>Write report</h1>
+    <p>A saved report is final and cannot be edited.</p>
+</div>
+
+<form asp-action="Report" method="post" class="ris-card ris-form">
+    <div class="p-4">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <input type="hidden" asp-for="ScanRequestId" />
+        <label asp-for="ReportText" class="form-label"></label>
+        <textarea asp-for="ReportText" class="form-control" rows="14"></textarea>
+        <span asp-validation-for="ReportText" class="text-danger"></span>
+    </div>
+    <div class="ris-form-footer d-flex gap-2">
+        <button type="submit" class="btn btn-ris">Save report</button>
+        <a class="btn btn-ris-outline" asp-action="Details" asp-route-id="@Model.ScanRequestId">Cancel</a>
+    </div>
+</form>

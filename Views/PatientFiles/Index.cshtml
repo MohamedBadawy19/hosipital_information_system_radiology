@@ -1,0 +1,17 @@
+@model IReadOnlyList<PatientFile>
+@{
+    ViewData["Title"] = "Patient files";
+    int patientId = ViewBag.PatientId;
+}
+
+<div class="ris-page-heading">
+    <a asp-controller="Patients" asp-action="Index">All patients</a>
+    <h1>Files for patient #@patientId</h1>
+</div>
+
+<partial name="_Messages" />
+
+<div class="ris-card">
+    <partial name="_FileList" model="Model" />
+    <partial name="_FileUpload" model="new FileUploadViewModel { PatientId = patientId }" />
+</div>

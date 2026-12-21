@@ -29,6 +29,7 @@ builder.Services.AddAppointmentServices(builder.Configuration);
 builder.Services.AddAccountServices();
 
 builder.Services.AddHospitalPortalServices();
+builder.Services.AddRadiologyServices();
 var app = builder.Build();
 
 

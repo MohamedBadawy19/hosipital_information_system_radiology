@@ -1,0 +1,62 @@
+@model ScanRequest
+@{
+    ViewData["Title"] = "Scan request";
+    var canSchedule = User.IsInRole("Staff") || User.IsInRole("Admin");
+    var files = (IReadOnlyList<PatientFile>)ViewBag.Files;
+}
+
+<div class="ris-page-heading">
+    <a asp-action="Index">All scan requests</a>
+    <h1>@Model.Modality, @Model.BodyPart</h1>
+    <p>@Model.Patient?.FullName. Status: <strong>@Model.Status</strong></p>
+</div>
+
+<partial name="_Messages" />
+
+<div class="ris-card p-4 mb-3">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Requested</dt>
+        <dd class="col-sm-9">@Model.RequestedAt.ToString("dd MMM yyyy HH:mm") by @Model.RequestedByDoctor?.User?.FullName</dd>
+        <dt class="col-sm-3">Clinical notes</dt>
+        <dd class="col-sm-9" style="white-space: pre-wrap">@(Model.ClinicalNotes ?? "None")</dd>
+        <dt class="col-sm-3">Scheduled for</dt>
+        <dd class="col-sm-9">@(Model.ScheduledFor?.ToString("dd MMM yyyy HH:mm") ?? "Not scheduled")</dd>
+        <dt class="col-sm-3">Performed</dt>
+        <dd class="col-sm-9">@(Model.PerformedAt?.ToString("dd MMM yyyy HH:mm") ?? "Not yet")</dd>
+    </dl>
+</div>
+
+@if (canSchedule && (Model.Status == ScanStatus.Requested || Model.Status == ScanStatus.Scheduled))
+{
+    <form asp-action="Schedule" asp-route-id="@Model.ScanRequestId" method="post" class="ris-form d-flex flex-wrap gap-2 mb-3">
+        <input type="datetime-local" name="scheduledFor" class="form-control w-auto" aria-label="Date and time" required />
+        <button type="submit" class="btn btn-ris">@(Model.Status == ScanStatus.Scheduled ? "Reschedule" : "Schedule")</button>
+    </form>
+}
+@if (canSchedule && Model.Status == ScanStatus.Scheduled)
+{
+    <form asp-action="Perform" asp-route-id="@Model.ScanRequestId" method="post" class="mb-3">
+        <button type="submit" class="btn btn-ris">Mark as performed</button>
+    </form>
+}
+@if (User.IsInRole("Doctor") && Model.Status == ScanStatus.Performed)
+{
+    <a class="btn btn-ris mb-3" asp-action="Report" asp-route-id="@Model.ScanRequestId">Write report</a>
+}
+
+@if (Model.Status == ScanStatus.Reported)
+{
+    <div class="ris-card mb-3">
+        <div class="ris-card-header">
+            <h2>Report</h2>
+            <p>@Model.ReportedByDoctor?.User?.FullName, @Model.ReportedAt?.ToString("dd MMM yyyy HH:mm")</p>
+        </div>
+        <div class="p-4" style="white-space: pre-wrap">@Model.ReportText</div>
+    </div>
+}
+
+<div class="ris-card">
+    <div class="ris-card-header"><h2>Files</h2></div>
+    <partial name="_FileList" model="files" />
+    <partial name="_FileUpload" model="new FileUploadViewModel { PatientId = Model.PatientId, ScanRequestId = Model.ScanRequestId }" />
+</div>

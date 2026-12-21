@@ -292,6 +292,22 @@
                asp-action="Index">
                 Home
             </a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @if (!User.IsInRole("Patient"))
+                    {
+                        <a class="ris-nav-link"
+                        asp-controller="Patients"
+                        asp-action="Index">
+                            Patients
+                        </a>
+
+                        <a class="ris-nav-link"
+                        asp-controller="ScanRequests"
+                        asp-action="Index">
+                            Scans
+                        </a>
+                    }
 
             <a class="ris-nav-link"
                asp-controller="Contact"
