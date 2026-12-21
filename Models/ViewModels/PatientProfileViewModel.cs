@@ -8,4 +8,6 @@ public class PatientProfileViewModel
     public Patient Patient { get; set; } = null!;
 
     public IReadOnlyList<Visit> Visits { get; set; } = Array.Empty<Visit>();
+
+    public IReadOnlyList<ScanRequest> Scans { get; set; } = Array.Empty<ScanRequest>();
 }
