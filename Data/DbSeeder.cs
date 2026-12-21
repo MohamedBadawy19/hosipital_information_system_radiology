@@ -1,14 +1,21 @@
+
 using HospitalSystem.Models;
-using Microsoft.EntityFrameworkCore;
 using HospitalSystem.Data.Seeding;
+using Microsoft.EntityFrameworkCore;
+
 namespace HospitalSystem.Data;
 
 public static class DbSeeder
 {
     public static async Task SeedAsync(AppDbContext dbContext)
     {
+        // 1. Create user accounts
         await UserSeeder.SeedAsync(dbContext);
 
+        // 2. Create doctor profiles
+        await DoctorSeeder.SeedAsync(dbContext);
+
+        // 3. Seed patients if they don't exist
         if (await dbContext.Patients.AnyAsync())
             return;
 
