@@ -332,6 +332,13 @@
                     Doctors
                 </a>
 
+
+                <a class="ris-nav-link"
+                   asp-controller="Doctor"
+                   asp-action="Index">
+                    Doctors
+                </a>
+
                 @if (User.IsInRole("Staff") || User.IsInRole("Admin"))
                 {
                     <a class="ris-nav-link"
