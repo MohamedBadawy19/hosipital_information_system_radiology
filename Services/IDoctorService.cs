@@ -17,5 +17,7 @@ public interface IDoctorService
         string? bio
     );
 
+    Task<bool> UpdateCalendarIdAsync(int doctorId, string? calendarId);
+
     Task<string?> GetCalendarIdAsync(int doctorId);
 }

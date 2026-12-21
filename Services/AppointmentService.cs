@@ -186,8 +186,6 @@ public sealed class AppointmentService(
         appointment.EndTime = start.AddMinutes(SlotMinutes);
         appointment.Reason = reason.Trim();
         appointment.UpdatedAt = DateTime.Now;
-        db.Entry(appointment).Reference(item => item.Patient).IsLoaded = false;
-        db.Entry(appointment).Reference(item => item.Doctor).IsLoaded = false;
 
         if (!await SaveWithoutSlotConflictAsync(cancellationToken))
             return AppointmentResult.Failure("That slot was just taken. Choose another available time.");
@@ -330,12 +328,11 @@ public sealed class AppointmentService(
 
     private async Task LoadRelationsAsync(Appointment appointment, CancellationToken cancellationToken)
     {
-        await db.Entry(appointment).Reference(item => item.Patient).LoadAsync(cancellationToken);
-        await db.Entry(appointment)
-            .Reference(item => item.Doctor)
-            .Query()
+        appointment.Patient = await db.Patients
+            .SingleAsync(patient => patient.PatientId == appointment.PatientId, cancellationToken);
+        appointment.Doctor = await db.Doctors
             .Include(doctor => doctor.User)
-            .LoadAsync(cancellationToken);
+            .SingleAsync(doctor => doctor.DoctorId == appointment.DoctorId, cancellationToken);
     }
 
     private async Task SynchronizeCalendarAsync(Appointment appointment, CancellationToken cancellationToken)
