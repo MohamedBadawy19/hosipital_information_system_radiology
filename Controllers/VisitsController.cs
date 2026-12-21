@@ -1,45 +1,122 @@
+
 using HospitalSystem.Models;
 using HospitalSystem.Models.ViewModels;
 using HospitalSystem.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Security.Claims;
 
 namespace HospitalSystem.Controllers;
 
 [Authorize]
 public class VisitsController(IVisitService visitService) : Controller
 {
-    // Display the visit history of a selected patient.
+    // Get the authenticated user's ID.
+    private int? GetCurrentUserId()
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (int.TryParse(userIdValue, out int userId))
+            return userId;
+
+        return null;
+    }
+
+    // --------------------------------------------------
+    // 1. Display patient visit history
+    // --------------------------------------------------
+
     [HttpGet]
+    [Authorize(Roles = "Staff,Doctor,Admin")]
     public async Task<IActionResult> Index(int patientId)
     {
         if (patientId <= 0)
             return BadRequest();
 
-        var visits = await visitService.GetPatientHistoryAsync(patientId);
+        IReadOnlyList<Visit> visits;
+
+        if (User.IsInRole("Doctor"))
+        {
+            var userId = GetCurrentUserId();
+
+            if (!userId.HasValue)
+                return Forbid();
+
+            bool canAccess = await visitService.CanDoctorAccessPatientAsync(
+                patientId, userId.Value);
+
+            if (!canAccess)
+                return Forbid();
+
+            visits = await visitService.GetPatientHistoryForDoctorAsync(
+                patientId, userId.Value);
+        }
+        else
+        {
+            visits = await visitService.GetPatientHistoryAsync(patientId);
+        }
 
         ViewBag.PatientId = patientId;
 
         return View(visits);
     }
 
-    // Display the form for creating a visit.
+
+    // --------------------------------------------------
+    // 2. Display Create form
+    // --------------------------------------------------
+
     [HttpGet]
+    [Authorize(Roles = "Staff,Doctor,Admin")]
     public async Task<IActionResult> Create(int? patientId)
     {
         var model = new VisitFormViewModel();
 
-        if (patientId.HasValue)
-            model.PatientId = patientId.Value;
+        if (User.IsInRole("Doctor"))
+        {
+            var userId = GetCurrentUserId();
+
+            if (!userId.HasValue)
+                return Forbid();
+
+            if (patientId.HasValue)
+            {
+                if (patientId.Value <= 0)
+                    return BadRequest();
+
+                bool canAccess =
+                    await visitService.CanDoctorAccessPatientAsync(
+                        patientId.Value, userId.Value);
+
+                if (!canAccess)
+                    return Forbid();
+
+                model.PatientId = patientId.Value;
+            }
+
+            // Doctors do not select their own DoctorId.
+            // The service assigns it from their authenticated account.
+            model.DoctorId = 0;
+        }
+        else
+        {
+            if (patientId.HasValue)
+                model.PatientId = patientId.Value;
+        }
 
         await PopulateDropdownsAsync(model);
 
         return View(model);
     }
 
-    // Process the creation form.
+
+    // --------------------------------------------------
+    // 3. Process Create form
+    // --------------------------------------------------
+
     [HttpPost]
+    [Authorize(Roles = "Staff,Doctor,Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VisitFormViewModel model)
     {
@@ -60,7 +137,23 @@ public class VisitsController(IVisitService visitService) : Controller
             Notes = model.Notes
         };
 
-        bool created = await visitService.CreateAsync(visit);
+        bool created;
+
+        if (User.IsInRole("Doctor"))
+        {
+            var userId = GetCurrentUserId();
+
+            if (!userId.HasValue)
+                return Forbid();
+
+            // The service derives DoctorId from the authenticated user.
+            created = await visitService.CreateForDoctorAsync(
+                visit, userId.Value);
+        }
+        else
+        {
+            created = await visitService.CreateAsync(visit);
+        }
 
         if (!created)
         {
@@ -79,11 +172,32 @@ public class VisitsController(IVisitService visitService) : Controller
             new { patientId = model.PatientId });
     }
 
-    // Display the form for editing an existing visit.
+
+    // --------------------------------------------------
+    // 4. Display Edit form
+    // --------------------------------------------------
+
     [HttpGet]
+    [Authorize(Roles = "Staff,Doctor,Admin")]
     public async Task<IActionResult> Edit(int id)
     {
-        var visit = await visitService.GetByIdAsync(id);
+        Visit? visit;
+
+        if (User.IsInRole("Doctor"))
+        {
+            var userId = GetCurrentUserId();
+
+            if (!userId.HasValue)
+                return Forbid();
+
+            // Only retrieve visits belonging to this doctor.
+            visit = await visitService.GetByIdForDoctorAsync(
+                id, userId.Value);
+        }
+        else
+        {
+            visit = await visitService.GetByIdAsync(id);
+        }
 
         if (visit == null)
             return NotFound();
@@ -100,22 +214,28 @@ public class VisitsController(IVisitService visitService) : Controller
             Notes = visit.Notes
         };
 
-        await PopulateDropdownsAsync(model);
+        await PopulateDropdownsAsync(model, id);
 
         return View(model);
     }
 
-    // Process the editing form.
+
+    // --------------------------------------------------
+    // 5. Process Edit form
+    // --------------------------------------------------
+
     [HttpPost]
+    [Authorize(Roles = "Staff,Doctor,Admin")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, VisitFormViewModel model)
+    public async Task<IActionResult> Edit(
+        int id, VisitFormViewModel model)
     {
         if (id != model.VisitId)
             return BadRequest();
 
         if (!ModelState.IsValid)
         {
-            await PopulateDropdownsAsync(model);
+            await PopulateDropdownsAsync(model, id);
             return View(model);
         }
 
@@ -131,7 +251,24 @@ public class VisitsController(IVisitService visitService) : Controller
             Notes = model.Notes
         };
 
-        bool updated = await visitService.UpdateAsync(visit);
+        bool updated;
+
+        if (User.IsInRole("Doctor"))
+        {
+            var userId = GetCurrentUserId();
+
+            if (!userId.HasValue)
+                return Forbid();
+
+            // The service checks ownership and preserves the
+            // original PatientId and DoctorId.
+            updated = await visitService.UpdateForDoctorAsync(
+                visit, userId.Value);
+        }
+        else
+        {
+            updated = await visitService.UpdateAsync(visit);
+        }
 
         if (!updated)
         {
@@ -139,7 +276,7 @@ public class VisitsController(IVisitService visitService) : Controller
                 string.Empty,
                 "The visit could not be updated. Please check the selected patient, doctor, and appointment.");
 
-            await PopulateDropdownsAsync(model);
+            await PopulateDropdownsAsync(model, id);
             return View(model);
         }
 
@@ -150,39 +287,104 @@ public class VisitsController(IVisitService visitService) : Controller
             new { patientId = model.PatientId });
     }
 
-    // Delete an existing visit.
+
+    // --------------------------------------------------
+    // 6. Delete a visit
+    // --------------------------------------------------
+
     [HttpPost]
+    [Authorize(Roles = "Staff,Doctor,Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        var visit = await visitService.GetByIdAsync(id);
+        int patientId;
+        bool deleted;
 
-        if (visit == null)
-            return NotFound();
+        if (User.IsInRole("Doctor"))
+        {
+            var userId = GetCurrentUserId();
 
-        int patientId = visit.PatientId;
+            if (!userId.HasValue)
+                return Forbid();
 
-        bool deleted = await visitService.DeleteAsync(id);
+            // This returns null if the visit belongs to another doctor.
+            var visit = await visitService.GetByIdForDoctorAsync(
+                id, userId.Value);
+
+            if (visit == null)
+                return NotFound();
+
+            patientId = visit.PatientId;
+
+            deleted = await visitService.DeleteForDoctorAsync(
+                id, userId.Value);
+        }
+        else
+        {
+            var visit = await visitService.GetByIdAsync(id);
+
+            if (visit == null)
+                return NotFound();
+
+            patientId = visit.PatientId;
+
+            deleted = await visitService.DeleteAsync(id);
+        }
 
         if (!deleted)
         {
             TempData["Error"] = "The visit could not be deleted.";
-            return RedirectToAction(nameof(Index), new { patientId });
+
+            return RedirectToAction(
+                nameof(Index), new { patientId });
         }
 
         TempData["Success"] = "Visit deleted successfully.";
 
         return RedirectToAction(
-            nameof(Index),
-            new { patientId });
+            nameof(Index), new { patientId });
     }
 
-    // Populate the dropdown lists used by Create and Edit.
-    private async Task PopulateDropdownsAsync(VisitFormViewModel model)
+
+    // --------------------------------------------------
+    // 7. Populate dropdown lists
+    // --------------------------------------------------
+
+    private async Task PopulateDropdownsAsync(
+        VisitFormViewModel model,
+        int? visitId = null)
     {
-        var patients = await visitService.GetPatientsForSelectionAsync();
-        var doctors = await visitService.GetDoctorsForSelectionAsync();
-        var appointments = await visitService.GetAppointmentsForSelectionAsync();
+        IReadOnlyList<Patient> patients;
+
+    if (User.IsInRole("Doctor"))
+    {
+        var userId = GetCurrentUserId();
+
+        if (!userId.HasValue)
+            return;
+
+        // Doctors only see patients they are authorized to access.
+        patients = await visitService
+            .GetPatientsForDoctorSelectionAsync(userId.Value);
+
+        // Doctors do not select a doctor.
+        model.Doctors = new List<SelectListItem>();
+    }
+    else
+    {
+       
+    
+            patients = await visitService.GetPatientsForSelectionAsync();
+
+            var doctors = await visitService.GetDoctorsForSelectionAsync();
+
+            model.Doctors = doctors.Select(d => new SelectListItem
+            {
+                Value = d.DoctorId.ToString(),
+                Text = d.User?.FullName ?? $"Doctor #{d.DoctorId}",
+                Selected = d.DoctorId == model.DoctorId
+            }).ToList();
+        }
 
         model.Patients = patients.Select(p => new SelectListItem
         {
@@ -191,12 +393,11 @@ public class VisitsController(IVisitService visitService) : Controller
             Selected = p.PatientId == model.PatientId
         }).ToList();
 
-        model.Doctors = doctors.Select(d => new SelectListItem
-        {
-            Value = d.DoctorId.ToString(),
-            Text = d.User?.FullName ?? $"Doctor #{d.DoctorId}",
-            Selected = d.DoctorId == model.DoctorId
-        }).ToList();
+        // For Edit: include booked appointments and the appointment
+        // already associated with the existing visit.
+        var appointments = visitId.HasValue
+            ? await visitService.GetAppointmentsForEditAsync(visitId.Value)
+            : await visitService.GetAppointmentsForSelectionAsync();
 
         model.Appointments = appointments.Select(a => new SelectListItem
         {

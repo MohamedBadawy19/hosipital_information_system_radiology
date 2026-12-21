@@ -1,0 +1,93 @@
+@* This is the standalone visit-history page.
+ It is useful if we want to navigate to all of a patient's visits separately from their profile. *@
+
+@model IReadOnlyList<Visit>
+
+@{
+    ViewData["Title"] = "Visit History";
+    int patientId = (int)ViewBag.PatientId;
+}
+
+<div class="container mt-4">
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Visit History</h2>
+
+        <a asp-action="Create"
+           asp-route-patientId="@patientId"
+           class="btn btn-primary">
+            Add Visit
+        </a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            No visits have been recorded for this patient.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Doctor</th>
+                        <th>Visit Type</th>
+                        <th>Outcome</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var visit in Model)
+                    {
+                        <tr>
+                            <td>@visit.VisitDate.ToString("dd MMM yyyy, hh:mm tt")</td>
+                            <td>@(visit.Doctor?.User?.FullName ?? $"Doctor #{visit.DoctorId}")</td>
+                            <td>@visit.VisitType</td>
+                            <td>@(visit.Outcome ?? "—")</td>
+                            <td>
+                                <a asp-action="Edit"
+                                   asp-route-id="@visit.VisitId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Edit
+                                </a>
+
+                                <form asp-action="Delete"
+                                      asp-route-id="@visit.VisitId"
+                                      method="post"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Delete this visit?');">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-danger">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <a asp-controller="Patients"
+       asp-action="Profile"
+       asp-route-id="@patientId"
+       class="btn btn-secondary">
+        Back to Patient Profile
+    </a>
+
+</div>
