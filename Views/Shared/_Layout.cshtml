@@ -358,7 +358,7 @@
                     }
 
                     @* Scans link: DOCTORS ONLY *@
-                    @if (User.IsInRole("Doctor"))
+                    @if (User.IsInRole("Doctor" )|| User.IsInRole("Admin"))
                     {
                         <a class="ris-nav-link"
                            asp-controller="ScanRequests"
