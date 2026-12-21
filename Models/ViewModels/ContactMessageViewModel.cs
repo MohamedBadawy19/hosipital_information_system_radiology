@@ -22,4 +22,7 @@ public class ContactMessageViewModel
     [StringLength(4000, MinimumLength = 10,
         ErrorMessage = "Your message must be between 10 and 4000 characters.")]
     public string Message { get; set; } = string.Empty;
+
+    // Hidden from real visitors; simple bots tend to fill every text field.
+    public string? Website { get; set; }
 }

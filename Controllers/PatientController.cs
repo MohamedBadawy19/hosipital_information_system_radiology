@@ -7,6 +7,7 @@ using HospitalSystem.Models;
 using HospitalSystem.Services;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using HospitalSystem.Security;
 
 
 namespace HospitalSystem.Controllers;
@@ -24,12 +25,27 @@ public class PatientsController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(int page = 1, int pageSize = 10)
     {
-        var model = await _patients.GetPatientsAsync(page, pageSize);
+        var model = await _patients.GetPatientsAsync(page, pageSize, Current());
 
         return View(model);
     }
 
-    [HttpPost]
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var profile = await _patients.GetProfileAsync(id, Current());
+        return profile is null ? NotFound() : View(profile);
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Patient")]
+    public async Task<IActionResult> MyProfile()
+    {
+        var profile = await _patients.GetMyProfileAsync(Current());
+        return profile is null ? NotFound("No patient record is linked to this account.") : View("Details", profile);
+    }
+
+    [HttpPost, Authorize(Roles = "Staff,Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(
         int id, int page = 1, int pageSize = 10)
@@ -39,7 +55,7 @@ public class PatientsController : Controller
         return RedirectToAction(nameof(Index), new { page, pageSize });
     }
 
-    [HttpGet]
+    [HttpGet, Authorize(Roles = "Staff,Admin")]
     public IActionResult Create()
     {
         return View(new PatientFormViewModel());
@@ -78,7 +94,7 @@ public class PatientsController : Controller
         return View(model);
     }
 
-[HttpPost]
+[HttpPost, Authorize(Roles = "Staff,Admin")]
 [ValidateAntiForgeryToken]
 public async Task<IActionResult> Edit(PatientFormViewModel model)
 {
@@ -108,4 +124,6 @@ public async Task<IActionResult> Edit(PatientFormViewModel model)
 
     return RedirectToAction(nameof(Index));
 }
+
+    private CurrentUser Current() => new(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!));
 }

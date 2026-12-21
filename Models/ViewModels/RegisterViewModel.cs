@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using HospitalSystem.Models;
 
 namespace HospitalSystem.Models.ViewModels;
 
@@ -9,6 +10,12 @@ public class RegisterViewModel
     [StringLength(100, ErrorMessage = "The full name cannot be longer than 100 characters.")]
     [Display(Name = "Full name")]
     public string FullName { get; set; } = string.Empty;
+
+    [Required, DataType(DataType.Date), DateNotInFuture]
+    public DateOnly? DateOfBirth { get; set; }
+
+    [Required, StringLength(20), RegularExpression(@"^[0-9+() -]{7,20}$", ErrorMessage = "Enter a valid phone number.")]
+    public string Phone { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Please enter an email address.")]
     [EmailAddress(ErrorMessage = "Please enter a valid email address.")]

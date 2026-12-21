@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HospitalSystem.Services;
 
-public class UserAdminService(AppDbContext context) : IUserAdminService
+public class UserAdminService(AppDbContext context, IAuditService audit) : IUserAdminService
 {
     private readonly PasswordHasher<User> _hasher = new();
 
@@ -82,12 +82,11 @@ public class UserAdminService(AppDbContext context) : IUserAdminService
 
         user.IsActive = isActive;
         await context.SaveChangesAsync();
-
-        // TODO: call IAuditService (Member 5) here.
+        await audit.RecordAsync(actingUserId, isActive ? "activated" : "deactivated", "user", userId);
         return AccountResult.Ok();
     }
 
-    public async Task<AccountResult> CreateInternalUserAsync(CreateUserViewModel model)
+    public async Task<AccountResult> CreateInternalUserAsync(CreateUserViewModel model, int actingUserId)
     {
         if (model.Role == UserRole.Patient)
             return AccountResult.Fail("Patient accounts are created through public registration.");
@@ -110,16 +109,25 @@ public class UserAdminService(AppDbContext context) : IUserAdminService
 
         context.Users.Add(user);
 
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
             await context.SaveChangesAsync();
+            if (user.RoleId == UserRole.Doctor)
+            {
+                context.Doctors.Add(new Doctor { UserId = user.UserId, Specialty = "Radiology" });
+                await context.SaveChangesAsync();
+            }
+            await transaction.CommitAsync();
         }
         catch (DbUpdateException)
         {
+            await transaction.RollbackAsync();
+            context.Entry(user).State = EntityState.Detached;
             return AccountResult.Fail("An account with this email address already exists.");
         }
 
-        // TODO: call IAuditService (Member 5). For Doctor accounts, Member 5 creates the doctors row.
+        await audit.RecordAsync(actingUserId, "created", "user", user.UserId, user.RoleId.ToString());
         return AccountResult.Ok();
     }
 }

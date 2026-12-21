@@ -3,6 +3,7 @@ using HospitalSystem.Data;
 using HospitalSystem.Models;
 using HospitalSystem.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;
+using HospitalSystem.Security;
 
 namespace HospitalSystem.Services;
 
@@ -27,12 +28,15 @@ public class PatientService : IPatientService
 
     // 1. Get patients with pagination
     public async Task<PatientsListViewModel> GetPatientsAsync(
-        int page = 1, int pageSize = 10)
+        int page = 1, int pageSize = 10, CurrentUser? who = null)
     {
         if (!PageSizeOptions.Contains(pageSize))
             pageSize = 10;
 
-        var totalPatients = await _context.Patients.CountAsync();
+        var patientQuery = _context.Patients.AsNoTracking().AsQueryable();
+        if (who?.Role == UserRole.Patient) patientQuery = patientQuery.Where(x => x.UserId == who.UserId);
+        if (who?.Role == UserRole.Doctor) patientQuery = patientQuery.Where(x => x.Appointments.Any(a => a.Doctor.UserId == who.UserId) || x.Visits.Any(v => v.Doctor != null && v.Doctor.UserId == who.UserId));
+        var totalPatients = await patientQuery.CountAsync();
 
         var totalPages = (int)Math.Ceiling(
             totalPatients / (double)pageSize);
@@ -43,7 +47,7 @@ public class PatientService : IPatientService
         if (page > totalPages && totalPages > 0)
             page = totalPages;
 
-        var patients = await _context.Patients
+        var patients = await patientQuery
             .OrderBy(p => p.PatientId)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -187,6 +191,38 @@ public class PatientService : IPatientService
             _photos.Delete(oldPhotoPath);
 
         return true;
+    }
+
+    public async Task<PatientProfileViewModel?> GetProfileAsync(int patientId, CurrentUser who)
+    {
+        var patient = await _context.Patients.AsNoTracking().SingleOrDefaultAsync(x => x.PatientId == patientId);
+        if (patient is null || (who.Role == UserRole.Patient && patient.UserId != who.UserId) || who.Role is not (UserRole.Patient or UserRole.Doctor or UserRole.Staff or UserRole.Admin)) return null;
+        if (who.Role == UserRole.Doctor && !await _context.Appointments.AnyAsync(x => x.PatientId == patientId && x.Doctor.UserId == who.UserId) &&
+            !await _context.Visits.AnyAsync(x => x.PatientId == patientId && x.Doctor!.UserId == who.UserId)) return null;
+        return await BuildProfileAsync(patient, who);
+    }
+
+    public async Task<PatientProfileViewModel?> GetMyProfileAsync(CurrentUser who)
+    {
+        if (who.Role != UserRole.Patient) return null;
+        var patient = await _context.Patients.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == who.UserId);
+        return patient is null ? null : await BuildProfileAsync(patient, who);
+    }
+
+    private async Task<PatientProfileViewModel> BuildProfileAsync(Patient patient, CurrentUser who)
+    {
+        var visits = await _context.Visits.AsNoTracking().Include(x => x.Doctor).ThenInclude(x => x!.User)
+            .Where(x => x.PatientId == patient.PatientId).OrderByDescending(x => x.VisitDate).ToListAsync();
+        var appointments = await _context.Appointments.AsNoTracking().Include(x => x.Doctor).ThenInclude(x => x.User)
+            .Where(x => x.PatientId == patient.PatientId && x.Status == AppointmentStatus.Booked && x.StartTime >= DateTime.Now)
+            .OrderBy(x => x.StartTime).ToListAsync();
+        var scans = await _context.ScanRequests.AsNoTracking().Where(x => x.PatientId == patient.PatientId)
+            .OrderByDescending(x => x.RequestedAt).ToListAsync();
+        var filesQuery = _context.PatientFiles.AsNoTracking().Where(x => x.PatientId == patient.PatientId);
+        if (who.Role == UserRole.Patient) filesQuery = filesQuery.Where(x => x.ScanRequestId == null || x.ScanRequest!.Status == ScanRequestStatus.Reported);
+        var files = await filesQuery
+            .OrderByDescending(x => x.UploadedAt).ToListAsync();
+        return new PatientProfileViewModel { Patient = patient, Visits = visits, Appointments = appointments, ScanRequests = scans, Files = files };
     }
 
 }

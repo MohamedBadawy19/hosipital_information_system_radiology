@@ -8,3 +8,6 @@ appsettings.*.local.json
 .pg_verify/
 wwwroot/uploads/patients/*
 !wwwroot/uploads/patients/.gitkeep
+App_Data/uploads/files/*
+!App_Data/uploads/files/.gitkeep
+logs/

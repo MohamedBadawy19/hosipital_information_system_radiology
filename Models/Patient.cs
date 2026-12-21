@@ -5,6 +5,8 @@ namespace HospitalSystem.Models;
 public class Patient
 {
     public int PatientId { get; set; }
+    public int? UserId { get; set; }
+    public bool IsActive { get; set; } = true;
 
     [Required(ErrorMessage = "A user must be selected as the patient record creator.")]
     public int CreatedBy { get; set; }
@@ -20,6 +22,7 @@ public class Patient
 
     [Required(ErrorMessage = "Please enter a phone number.")]
     [StringLength(20, ErrorMessage = "The phone number cannot be longer than 20 characters.")]
+    [RegularExpression(@"^[0-9+() -]{7,20}$", ErrorMessage = "Enter a phone number using digits, spaces, +, parentheses, or hyphens.")]
     public string Phone { get; set; } = string.Empty;
 
     [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
@@ -30,20 +33,14 @@ public class Patient
     public string? PhotoPath { get; set; }
 
     public DateTime CreatedAt { get; set; }
-
     public DateTime? UpdatedAt { get; set; }
-
     public User? CreatedByUser { get; set; }
-
-    public ICollection<Visit> Visits { get; set; }
-    = new List<Visit>();
+    public ICollection<Visit> Visits { get; set; } = new List<Visit>();
+    public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }
 
 public sealed class DateNotInFutureAttribute : ValidationAttribute
 {
-    public override bool IsValid(object? value)
-    {
-        return value is not DateOnly dateOfBirth ||
-            (dateOfBirth != default && dateOfBirth <= DateOnly.FromDateTime(DateTime.Today));
-    }
+    public override bool IsValid(object? value) => value is not DateOnly dateOfBirth ||
+        (dateOfBirth != default && dateOfBirth <= DateOnly.FromDateTime(DateTime.Today));
 }

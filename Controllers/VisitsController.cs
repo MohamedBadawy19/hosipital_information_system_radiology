@@ -4,6 +4,8 @@ using HospitalSystem.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Security.Claims;
+using HospitalSystem.Security;
 
 namespace HospitalSystem.Controllers;
 
@@ -17,7 +19,7 @@ public class VisitsController(IVisitService visitService) : Controller
         if (patientId <= 0)
             return BadRequest();
 
-        var visits = await visitService.GetPatientHistoryAsync(patientId);
+        var visits = await visitService.GetPatientHistoryAsync(patientId, Current());
 
         ViewBag.PatientId = patientId;
 
@@ -25,7 +27,7 @@ public class VisitsController(IVisitService visitService) : Controller
     }
 
     // Display the form for creating a visit.
-    [HttpGet]
+    [HttpGet, Authorize(Roles = "Doctor")]
     public async Task<IActionResult> Create(int? patientId)
     {
         var model = new VisitFormViewModel();
@@ -39,7 +41,7 @@ public class VisitsController(IVisitService visitService) : Controller
     }
 
     // Process the creation form.
-    [HttpPost]
+    [HttpPost, Authorize(Roles = "Doctor")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VisitFormViewModel model)
     {
@@ -60,7 +62,7 @@ public class VisitsController(IVisitService visitService) : Controller
             Notes = model.Notes
         };
 
-        bool created = await visitService.CreateAsync(visit);
+        bool created = await visitService.CreateAsync(visit, Current());
 
         if (!created)
         {
@@ -80,10 +82,10 @@ public class VisitsController(IVisitService visitService) : Controller
     }
 
     // Display the form for editing an existing visit.
-    [HttpGet]
+    [HttpGet, Authorize(Roles = "Doctor")]
     public async Task<IActionResult> Edit(int id)
     {
-        var visit = await visitService.GetByIdAsync(id);
+        var visit = await visitService.GetByIdAsync(id, Current());
 
         if (visit == null)
             return NotFound();
@@ -106,7 +108,7 @@ public class VisitsController(IVisitService visitService) : Controller
     }
 
     // Process the editing form.
-    [HttpPost]
+    [HttpPost, Authorize(Roles = "Doctor")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, VisitFormViewModel model)
     {
@@ -131,7 +133,7 @@ public class VisitsController(IVisitService visitService) : Controller
             Notes = model.Notes
         };
 
-        bool updated = await visitService.UpdateAsync(visit);
+        bool updated = await visitService.UpdateAsync(visit, Current());
 
         if (!updated)
         {
@@ -155,14 +157,14 @@ public class VisitsController(IVisitService visitService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        var visit = await visitService.GetByIdAsync(id);
+        var visit = await visitService.GetByIdAsync(id, Current());
 
         if (visit == null)
             return NotFound();
 
         int patientId = visit.PatientId;
 
-        bool deleted = await visitService.DeleteAsync(id);
+        bool deleted = await visitService.DeleteAsync(id, Current());
 
         if (!deleted)
         {
@@ -211,4 +213,6 @@ public class VisitsController(IVisitService visitService) : Controller
             Text = "No associated appointment"
         });
     }
+
+    private CurrentUser Current() => new(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!));
 }

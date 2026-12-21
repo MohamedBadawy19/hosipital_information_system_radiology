@@ -19,6 +19,18 @@
             </div>
 
             <div class="mb-3">
+                <label asp-for="DateOfBirth" class="form-label">Date of birth</label>
+                <input asp-for="DateOfBirth" type="date" class="form-control" />
+                <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label">Phone</label>
+                <input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" />
+                <span asp-validation-for="Phone" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
                 <label asp-for="Email" class="form-label">Email address</label>
                 <input asp-for="Email" type="email" class="form-control" autocomplete="username" />
                 <span asp-validation-for="Email" class="text-danger small"></span>

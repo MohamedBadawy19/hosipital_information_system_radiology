@@ -1,0 +1,6 @@
+@model HospitalSystem.Models.ViewModels.PatientFileUploadViewModel
+@{ ViewData["Title"] = "Upload patient file"; }
+<div class="container py-4"><h1>Upload a patient file</h1><p class="text-muted">Files are stored outside the public website and can only be downloaded through an authorized action.</p>
+<form asp-action="Upload" method="post" enctype="multipart/form-data"><div asp-validation-summary="ModelOnly" class="text-danger"></div><input asp-for="PatientId" type="hidden" /><input asp-for="ScanRequestId" type="hidden" />
+<div class="mb-3"><label asp-for="Category" class="form-label">Category</label><select asp-for="Category" class="form-select"><option value="1">Scan</option><option value="2">Report</option><option value="3">Referral</option></select></div>
+<div class="mb-3"><label asp-for="File" class="form-label">File (JPG, PNG, PDF, DICOM, up to 25 MB)</label><input asp-for="File" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf,.dcm" /><span asp-validation-for="File" class="text-danger"></span></div><button class="btn btn-primary">Upload</button></form></div>

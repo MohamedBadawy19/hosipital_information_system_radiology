@@ -74,6 +74,9 @@
                             <td>@patient.DateOfBirth</td>
                             <td>@patient.Phone</td>
                             <td class="text-end text-nowrap">
+                                <a asp-controller="Patients" asp-action="Details" asp-route-id="@patient.PatientId" class="btn btn-sm btn-ris-outline me-1">Profile</a>
+                                @if (User.IsInRole("Staff") || User.IsInRole("Admin"))
+                                {
                                 <a asp-controller="Patients"
                                    asp-action="Edit"
                                    asp-route-id="@patient.PatientId"
@@ -88,6 +91,7 @@
                                         data-name="@patient.FullName">
                                     Delete
                                 </button>
+                                }
                             </td>
                         </tr>
                     }
