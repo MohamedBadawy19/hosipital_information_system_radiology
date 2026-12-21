@@ -308,6 +308,12 @@
                        asp-action="Index">
                         Patients
                     </a>
+
+                    <a class="ris-nav-link"
+                       asp-controller="ScanRequests"
+                       asp-action="Index">
+                        Scans
+                    </a>
                 }
 
                 <a class="ris-nav-link"
@@ -322,14 +328,6 @@
                        asp-controller="Contact"
                        asp-action="Inbox">
                         Contact Inbox
-                    </a>
-                }
-
-                @if (User.IsInRole("Patient"))
-                {
-                    <a asp-controller="Patients"
-                    asp-action="MyProfile">
-                        My Profile
                     </a>
                 }
 
@@ -393,4 +391,3 @@
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
-
