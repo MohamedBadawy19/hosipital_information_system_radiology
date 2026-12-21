@@ -1,0 +1,133 @@
+
+@model System.Collections.Generic.IReadOnlyList<HospitalSystem.Models.ContactMessage>
+
+@{
+    ViewData["Title"] = "Contact Inbox";
+
+    var unreadCount = Model.Count(m => !m.IsRead);
+}
+
+<div class="container mt-4">
+
+    <div class="ris-page-heading">
+        <span class="ris-eyebrow">Administration</span>
+        <h1>Contact Inbox</h1>
+        <p>Review inquiries and requests submitted by visitors.</p>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="ris-card p-3">
+                <small class="text-muted">Total Messages</small>
+                <h3 class="mb-0">@Model.Count</h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="ris-card p-3">
+                <small class="text-muted">Unread Messages</small>
+                <h3 class="mb-0 text-danger">@unreadCount</h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="ris-card p-3">
+                <small class="text-muted">Read Messages</small>
+                <h3 class="mb-0 text-success">
+                    @(Model.Count - unreadCount)
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="ris-card">
+
+        <div class="ris-card-header">
+            <h2>Submitted Messages</h2>
+            <p>Newest messages appear first.</p>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="p-4 text-center">
+                <p class="text-muted mb-0">
+                    No contact messages have been submitted yet.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover table-ris">
+
+                    <thead>
+                        <tr>
+                            <th>Sender</th>
+                            <th>Email</th>
+                            <th>Subject</th>
+                            <th>Received</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var message in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@message.Name</strong>
+                                </td>
+
+                                <td>@message.Email</td>
+
+                                <td>@message.Subject</td>
+
+                                <td>
+                                    @message.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                                </td>
+
+                                <td>
+                                    @if (message.IsRead)
+                                    {
+                                        <span class="badge bg-success">
+                                            Read
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            Unread
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <a asp-action="Details"
+                                       asp-route-id="@message.MessageId"
+                                       class="btn btn-sm btn-ris">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </div>
+
+</div>

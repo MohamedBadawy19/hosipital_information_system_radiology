@@ -1,0 +1,272 @@
+
+@model HospitalSystem.ViewModels.DashboardViewModel
+
+@using HospitalSystem.Models
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Administrative Dashboard";
+
+    var bookedCount = Model.AppointmentsByStatus
+        .FirstOrDefault(x => x.Status == AppointmentStatus.Booked)?.Count ?? 0;
+
+    var completedCount = Model.AppointmentsByStatus
+        .FirstOrDefault(x => x.Status == AppointmentStatus.Completed)?.Count ?? 0;
+
+    var cancelledCount = Model.AppointmentsByStatus
+        .FirstOrDefault(x => x.Status == AppointmentStatus.Cancelled)?.Count ?? 0;
+}
+
+<div class="container mt-4">
+
+    <!-- Page Heading -->
+    <div class="ris-page-heading">
+        <span class="ris-eyebrow">Administration</span>
+        <h1>Hospital Dashboard</h1>
+        <p>Overview of appointments and completed visits.</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+            <div class="ris-card p-3 h-100">
+                <small class="text-muted">Total Appointments</small>
+                <h2 class="mt-2 mb-0">@Model.TotalAppointments</h2>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="ris-card p-3 h-100">
+                <small class="text-muted">Booked Appointments</small>
+                <h2 class="mt-2 mb-0 text-primary">@bookedCount</h2>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="ris-card p-3 h-100">
+                <small class="text-muted">Completed Appointments</small>
+                <h2 class="mt-2 mb-0 text-success">@completedCount</h2>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="ris-card p-3 h-100">
+                <small class="text-muted">Cancelled Appointments</small>
+                <h2 class="mt-2 mb-0 text-danger">@cancelledCount</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-4">
+
+        <!-- Appointments by Status -->
+        <div class="col-lg-5">
+            <div class="ris-card h-100">
+
+                <div class="ris-card-header">
+                    <h3>Appointments by Status</h3>
+                    <p>Distribution of appointment statuses.</p>
+                </div>
+
+                <div class="card-body p-4">
+
+                    @if (Model.TotalAppointments == 0)
+                    {
+                        <p class="text-muted text-center py-5">
+                            No appointment data available.
+                        </p>
+                    }
+                    else
+                    {
+                        <div style="max-width: 350px; margin: auto;">
+                            <canvas id="appointmentChart"></canvas>
+                        </div>
+                    }
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Completed Visits by Month -->
+        <div class="col-lg-7">
+            <div class="ris-card h-100">
+
+                <div class="ris-card-header">
+                    <h3>Completed Visits by Month</h3>
+                    <p>Monthly number of recorded visits.</p>
+                </div>
+
+                <div class="card-body p-4">
+
+                    @if (Model.CompletedVisitsByMonth.Count == 0)
+                    {
+                        <p class="text-muted text-center py-5">
+                            No visit data available.
+                        </p>
+                    }
+                    else
+                    {
+                        <canvas id="visitsChart"></canvas>
+                    }
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Monthly Visits Table -->
+    <div class="ris-card mt-4">
+
+        <div class="ris-card-header">
+            <h3>Monthly Visit Summary</h3>
+            <p>Recorded visit counts grouped by month.</p>
+        </div>
+
+        @if (Model.CompletedVisitsByMonth.Count == 0)
+        {
+            <div class="p-4 text-center text-muted">
+                No monthly records available.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-ris table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Completed Visits</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in Model.CompletedVisitsByMonth)
+                        {
+                            <tr>
+                                <td>@item.MonthLabel</td>
+                                <td>@item.Count</td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+    <script>
+
+        // Appointment chart data from the DashboardViewModel
+        const appointmentLabels =
+            @Html.Raw(JsonSerializer.Serialize(
+                Model.AppointmentsByStatus.Select(x => x.StatusLabel)));
+
+        const appointmentCounts =
+            @Html.Raw(JsonSerializer.Serialize(
+                Model.AppointmentsByStatus.Select(x => x.Count)));
+
+        // Monthly visit chart data
+        const monthLabels =
+            @Html.Raw(JsonSerializer.Serialize(
+                Model.CompletedVisitsByMonth.Select(x => x.MonthLabel)));
+
+        const monthlyVisitCounts =
+            @Html.Raw(JsonSerializer.Serialize(
+                Model.CompletedVisitsByMonth.Select(x => x.Count)));
+
+        // Appointments doughnut chart
+        const appointmentCanvas =
+            document.getElementById('appointmentChart');
+
+        if (appointmentCanvas) {
+            new Chart(appointmentCanvas, {
+                type: 'doughnut',
+
+                data: {
+                    labels: appointmentLabels,
+
+                    datasets: [{
+                        label: 'Appointments',
+                        data: appointmentCounts,
+                        backgroundColor: [
+                            '#0f4c81',
+                            '#2f7d5b',
+                            '#c0392b'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Monthly visits bar chart
+        const visitsCanvas =
+            document.getElementById('visitsChart');
+
+        if (visitsCanvas) {
+            new Chart(visitsCanvas, {
+                type: 'bar',
+
+                data: {
+                    labels: monthLabels,
+
+                    datasets: [{
+                        label: 'Completed Visits',
+                        data: monthlyVisitCounts,
+                        backgroundColor: '#0f4c81',
+                        borderRadius: 5
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            },
+                            title: {
+                                display: true,
+                                text: 'Number of Visits'
+                            }
+                        }
+                    },
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+    </script>
+}

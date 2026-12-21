@@ -1,0 +1,164 @@
+
+@model HospitalSystem.ViewModels.ContactMessageViewModel
+
+@{
+    ViewData["Title"] = "Contact Us";
+}
+
+<div class="container">
+
+    <div class="ris-page-heading">
+        <span class="ris-eyebrow">Get in touch</span>
+        <h1>Contact the Radiology Department</h1>
+        <p>
+            Have an inquiry or request? Send us a message
+            and our team will review it.
+        </p>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    <div class="row g-4">
+
+        <!-- Contact Form -->
+        <div class="col-lg-8">
+
+            <div class="ris-card">
+
+                <div class="ris-card-header">
+                    <h2>Send us a message</h2>
+                    <p>All fields are required.</p>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <form asp-controller="Contact"
+                          asp-action="Index"
+                          method="post"
+                          class="ris-form">
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3">
+                        </div>
+
+                        <!-- Name -->
+                        <div class="mb-3">
+                            <label asp-for="Name"
+                                   class="form-label">
+                                Full Name
+                            </label>
+
+                            <input asp-for="Name"
+                                   class="form-control"
+                                   placeholder="Enter your full name" />
+
+                            <span asp-validation-for="Name"
+                                  class="text-danger">
+                            </span>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label asp-for="Email"
+                                   class="form-label">
+                                Email Address
+                            </label>
+
+                            <input asp-for="Email"
+                                   type="email"
+                                   class="form-control"
+                                   placeholder="example@email.com" />
+
+                            <span asp-validation-for="Email"
+                                  class="text-danger">
+                            </span>
+                        </div>
+
+                        <!-- Subject -->
+                        <div class="mb-3">
+                            <label asp-for="Subject"
+                                   class="form-label">
+                                Subject
+                            </label>
+
+                            <input asp-for="Subject"
+                                   class="form-control"
+                                   placeholder="What is your inquiry about?" />
+
+                            <span asp-validation-for="Subject"
+                                  class="text-danger">
+                            </span>
+                        </div>
+
+                        <!-- Message -->
+                        <div class="mb-3">
+                            <label asp-for="Message"
+                                   class="form-label">
+                                Message
+                            </label>
+
+                            <textarea asp-for="Message"
+                                      class="form-control"
+                                      rows="6"
+                                      placeholder="Write your message here..."></textarea>
+
+                            <span asp-validation-for="Message"
+                                  class="text-danger">
+                            </span>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-ris">
+                            Submit Message
+                        </button>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Information Panel -->
+        <div class="col-lg-4">
+
+            <div class="ris-aside h-100">
+
+                <span class="ris-eyebrow">
+                    Radiology Department
+                </span>
+
+                <h2>How can we help?</h2>
+
+                <ol>
+                    <li>
+                        Submit your inquiry using the contact form.
+                    </li>
+
+                    <li>
+                        Your message will be saved in our system.
+                    </li>
+
+                    <li>
+                        Authorized staff can review and respond
+                        through the administrative inbox.
+                    </li>
+                </ol>
+
+                <div class="meta">
+                    Radiology Information System
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

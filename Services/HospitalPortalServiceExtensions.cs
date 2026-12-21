@@ -8,6 +8,7 @@ public static class HospitalPortalServiceExtensions
         this IServiceCollection services)
     {
         services.AddScoped<IDoctorService, DoctorService>();
+        services.AddScoped<IContactMessageService, ContactMessageService>();
 
         return services;
     }
