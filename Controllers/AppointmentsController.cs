@@ -19,13 +19,22 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
     }
 
     [HttpGet]
-    public async Task<IActionResult> AvailableSlots(int doctorId, DateOnly date, CancellationToken cancellationToken)
+    public async Task<IActionResult> AvailableSlots(int doctorId, DateOnly date, int? patientId, CancellationToken cancellationToken)
     {
-        var slots = await appointments.GetAvailableSlotsAsync(doctorId, date, cancellationToken);
+        var actor = CurrentActor();
+        if (actor.Role == UserRole.Patient)
+        {
+            var ownPatient = (await appointments.GetPatientsForSelectionAsync(actor, cancellationToken)).SingleOrDefault();
+            patientId = ownPatient?.PatientId;
+        }
+        else if (actor.Role is not (UserRole.Staff or UserRole.Admin))
+            return Forbid();
+
+        var slots = await appointments.GetAvailableSlotsAsync(doctorId, date, cancellationToken, patientId);
         return Json(slots);
     }
 
-    [HttpGet]
+    [HttpGet, Authorize(Roles = "Patient,Staff,Admin")]
     public async Task<IActionResult> Create(int? patientId, int? doctorId, DateOnly? date, CancellationToken cancellationToken)
     {
         var model = new AppointmentFormViewModel
@@ -38,7 +47,7 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
         return View("Form", await BuildFormAsync(model, cancellationToken));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Patient,Staff,Admin")]
     public async Task<IActionResult> Create(AppointmentFormViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
@@ -120,6 +129,17 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Doctor")]
+    public async Task<IActionResult> Complete(int id, CancellationToken cancellationToken)
+    {
+        var result = await appointments.CompleteAsync(id, CurrentActor(), cancellationToken);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+            ? "Appointment marked as completed."
+            : result.Error;
+
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> RetrySync(int id, CancellationToken cancellationToken)
     {
@@ -150,7 +170,7 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
 
         if (model.DoctorId > 0)
         {
-            var slots = await appointments.GetAvailableSlotsAsync(model.DoctorId, model.Date, cancellationToken);
+            var slots = await appointments.GetAvailableSlotsAsync(model.DoctorId, model.Date, cancellationToken, model.PatientId > 0 ? model.PatientId : null);
             model.Slots = slots
                 .Select(slot => new SelectListItem(slot.ToString("HH:mm"), slot.ToString("HH:mm:ss")))
                 .ToList();

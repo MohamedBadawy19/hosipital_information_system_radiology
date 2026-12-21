@@ -4,6 +4,7 @@
     var isPatient = User.IsInRole("Patient");
     var isDoctor = User.IsInRole("Doctor");
     var canManageCalendar = User.IsInRole("Staff") || User.IsInRole("Admin");
+    var canComplete = User.IsInRole("Admin") || User.IsInRole("Doctor");
 }
 
 <section class="ris-page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
@@ -18,9 +19,12 @@
                     : "Review bookings and manage the appointment calendar.")
         </p>
     </div>
-    <a class="btn btn-ris" asp-action="Create">
-        @(isPatient ? "Book an appointment" : isDoctor ? "Schedule a patient" : "Book appointment")
-    </a>
+    @if (!isDoctor)
+    {
+        <a class="btn btn-ris" asp-action="Create">
+            @(isPatient ? "Book an appointment" : "Book appointment")
+        </a>
+    }
 </section>
 
 @if (TempData["Success"] is string success)
@@ -76,6 +80,12 @@ else
                     <td class="text-nowrap">
                         @if (item.Status == HospitalSystem.Models.AppointmentStatus.Booked)
                         {
+                            @if (canComplete)
+                            {
+                                <form asp-action="Complete" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
+                                    <button class="btn btn-sm btn-outline-success" type="submit">Mark done</button>
+                                </form>
+                            }
                             <a asp-action="Reschedule" asp-route-id="@item.AppointmentId" class="btn btn-sm btn-ris-outline">Reschedule</a>
                             <form asp-action="Cancel" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
                                 <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>

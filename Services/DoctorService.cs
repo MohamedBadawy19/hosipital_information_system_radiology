@@ -80,17 +80,4 @@ public class DoctorService : IDoctorService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<bool> UpdateCalendarIdAsync(int doctorId, string? calendarId)
-    {
-        var doctor = await _context.Doctors.FirstOrDefaultAsync(item => item.DoctorId == doctorId);
-        if (doctor is null)
-            return false;
-
-        doctor.CalendarId = string.IsNullOrWhiteSpace(calendarId)
-            ? null
-            : calendarId.Trim();
-
-        await _context.SaveChangesAsync();
-        return true;
-    }
 }

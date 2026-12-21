@@ -53,7 +53,7 @@
         <div class="row">
             <div class="col-md-6 mb-3">
                 <label asp-for="Date" class="form-label">Date</label>
-                <input asp-for="Date" type="date" class="form-control" />
+                <input asp-for="Date" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
                 <span asp-validation-for="Date" class="text-danger"></span>
             </div>
             <div class="col-md-6 mb-3">
@@ -81,6 +81,7 @@
 <script>
 (() => {
     const doctor = document.getElementById('DoctorId');
+    const patient = document.getElementById('PatientId');
     const date = document.getElementById('Date');
     const slots = document.getElementById('StartTime');
     async function refreshSlots() {
@@ -89,7 +90,8 @@
             slots.replaceChildren(new Option('Choose doctor and date', ''));
             return;
         }
-        const response = await fetch('@Url.Action("AvailableSlots")?doctorId=' + encodeURIComponent(doctor.value) + '&date=' + encodeURIComponent(date.value));
+        const patientQuery = patient && patient.value ? '&patientId=' + encodeURIComponent(patient.value) : '';
+        const response = await fetch('@Url.Action("AvailableSlots")?doctorId=' + encodeURIComponent(doctor.value) + '&date=' + encodeURIComponent(date.value) + patientQuery);
         if (!response.ok) {
             slots.replaceChildren(new Option('Could not load times', ''));
             return;
@@ -100,5 +102,7 @@
     }
     doctor.addEventListener('change', refreshSlots);
     date.addEventListener('change', refreshSlots);
+    patient?.addEventListener('change', refreshSlots);
+    refreshSlots();
 })();
 </script>

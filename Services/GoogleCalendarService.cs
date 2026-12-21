@@ -34,7 +34,7 @@ public sealed class GoogleCalendarService(
         if (string.IsNullOrWhiteSpace(calendarId))
             return new(false, appointment.CalendarEventId, false, "This doctor has no Google Calendar ID configured.");
 
-        var token = await tokens.GetAccessTokenAsync(cancellationToken);
+        var token = await tokens.GetAccessTokenAsync(appointment.DoctorId, cancellationToken);
         if (!token.Configured)
             return new(false, appointment.CalendarEventId, false, token.Error);
         if (string.IsNullOrWhiteSpace(token.AccessToken))
@@ -53,10 +53,23 @@ public sealed class GoogleCalendarService(
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
         if (requestMethod != HttpMethod.Delete)
         {
+            var patientName = string.IsNullOrWhiteSpace(appointment.Patient?.FullName)
+                ? $"Patient #{appointment.PatientId}"
+                : appointment.Patient.FullName.Trim();
+            var doctorName = string.IsNullOrWhiteSpace(appointment.Doctor?.User?.FullName)
+                ? $"Doctor #{appointment.DoctorId}"
+                : appointment.Doctor.User.FullName.Trim();
+            var specialty = appointment.Doctor?.Specialty?.Trim();
+            var description = $"Appointment: #{appointment.AppointmentId}{Environment.NewLine}" +
+                $"Patient: {patientName}{Environment.NewLine}" +
+                $"Doctor: Dr. {doctorName}{Environment.NewLine}" +
+                (string.IsNullOrWhiteSpace(specialty) ? string.Empty : $"Specialty: {specialty}{Environment.NewLine}") +
+                (string.IsNullOrWhiteSpace(appointment.Reason) ? string.Empty : $"Reason: {appointment.Reason.Trim()}");
+
             request.Content = JsonContent.Create(new GoogleEvent
             {
-                Summary = $"Radiology appointment #{appointment.AppointmentId}",
-                Description = appointment.Reason,
+                Summary = $"Radiology appointment: {patientName} — Dr. {doctorName}",
+                Description = description,
                 Start = new GoogleDateTime { DateTime = appointment.StartTime.ToString("yyyy-MM-dd'T'HH:mm:ss"), TimeZone = TimeZone },
                 End = new GoogleDateTime { DateTime = appointment.EndTime.ToString("yyyy-MM-dd'T'HH:mm:ss"), TimeZone = TimeZone }
             });

@@ -183,6 +183,15 @@ namespace HospitalSystem.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("calendar_id");
 
+                    b.Property<string>("GoogleCalendarEmail")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("google_calendar_email");
+
+                    b.Property<string>("GoogleRefreshTokenProtected")
+                        .HasColumnType("text")
+                        .HasColumnName("google_refresh_token_protected");
+
                     b.Property<string>("Specialty")
                         .IsRequired()
                         .HasMaxLength(100)

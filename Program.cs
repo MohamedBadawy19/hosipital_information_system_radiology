@@ -8,6 +8,7 @@ using HospitalSystem.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddDataProtection();
 
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");

@@ -56,6 +56,11 @@ public class DoctorController : Controller
         };
 
         ViewBag.CanEditProfile = CanEditDoctor(doctor);
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        ViewBag.CanManageOwnCalendar = User.IsInRole(UserRole.Doctor.ToString())
+            && int.TryParse(currentUserId, out var signedInUserId)
+            && doctor.UserId == signedInUserId;
+        ViewBag.GoogleCalendarEmail = doctor.GoogleCalendarEmail;
 
         return View(viewModel);
     }
@@ -95,8 +100,7 @@ public class DoctorController : Controller
         var viewModel = new DoctorProfileEditViewModel
         {
             Specialty = doctor.Specialty,
-            Bio = doctor.Bio,
-            CalendarId = User.IsInRole(UserRole.Admin.ToString()) ? doctor.CalendarId : null
+            Bio = doctor.Bio
         };
 
         return View(viewModel);
@@ -129,13 +133,6 @@ public class DoctorController : Controller
 
         if (!updated)
             return NotFound();
-
-        if (User.IsInRole(UserRole.Admin.ToString()))
-        {
-            var calendarUpdated = await _doctorService.UpdateCalendarIdAsync(id, model.CalendarId);
-            if (!calendarUpdated)
-                return NotFound();
-        }
 
         TempData["Success"] =
             "Doctor profile updated successfully.";

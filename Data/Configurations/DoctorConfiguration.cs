@@ -34,6 +34,14 @@ public sealed class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .HasColumnName("calendar_id")
             .HasMaxLength(255);
 
+        entity.Property(d => d.GoogleRefreshTokenProtected)
+            .HasColumnName("google_refresh_token_protected")
+            .HasColumnType("text");
+
+        entity.Property(d => d.GoogleCalendarEmail)
+            .HasColumnName("google_calendar_email")
+            .HasMaxLength(255);
+
         // One-to-one relationship between Doctor and User
         entity.HasOne(d => d.User)
             .WithOne()
