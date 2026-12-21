@@ -21,6 +21,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IPhotoStorageService, PhotoStorageService>();
 builder.Services.AddScoped<IVisitService, VisitService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddAppointmentServices(builder.Configuration);
 
 
