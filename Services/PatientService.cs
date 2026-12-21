@@ -107,7 +107,6 @@ public class PatientService : IPatientService
                 ? null
                 : model.Email.Trim(),
              UserId = null, //this means the patient exists in the hospital system but has not yet linked an online account.
-            CreatedAt = DateTime.UtcNow
         };
 
         string? newPhotoPath = null;

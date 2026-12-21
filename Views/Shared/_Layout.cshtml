@@ -310,6 +310,15 @@
                     </a>
                 }
 
+                @if (User.IsInRole("Patient") || User.IsInRole("Doctor") || User.IsInRole("Staff") || User.IsInRole("Admin"))
+                {
+                    <a class="ris-nav-link"
+                       asp-controller="Appointments"
+                       asp-action="Index">
+                        Appointments
+                    </a>
+                }
+
                 <a class="ris-nav-link"
                    asp-controller="Doctor"
                    asp-action="Index">
