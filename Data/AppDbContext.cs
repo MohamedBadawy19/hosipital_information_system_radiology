@@ -198,11 +198,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         //Visit relationships with patient, doctor,appointments:
 
-modelBuilder.Entity<Visit>()
-    .HasOne(v => v.Patient)
-    .WithMany(p => p.Visits)
-    .HasForeignKey(v => v.PatientId)
-    .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Visit>()
+            .HasOne(v => v.Patient)
+            .WithMany(p => p.Visits)
+            .HasForeignKey(v => v.PatientId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Visit>()
             .HasOne(v => v.Doctor)
@@ -212,7 +212,7 @@ modelBuilder.Entity<Visit>()
 
         modelBuilder.Entity<Visit>()
             .HasOne(v => v.Appointment)
-            .WithOne()
+            .WithOne(a => a.Visit)
             .HasForeignKey<Visit>(v => v.AppointmentId)
             .OnDelete(DeleteBehavior.Restrict);
 

@@ -312,10 +312,11 @@ public class PatientService : IPatientService
         var query = _context.Patients
             .AsNoTracking()
             .Where(p =>
-                p.Visits.Any(v => v.DoctorId == doctorId.Value) ||
-                _context.Appointments.Any(a =>
-                    a.PatientId == p.PatientId &&
-                    a.DoctorId == doctorId.Value));
+            p.Visits.Any(v => v.DoctorId == doctorId.Value) ||
+            _context.Appointments.Any(a =>
+                a.PatientId == p.PatientId &&
+                a.DoctorId == doctorId.Value &&
+                a.Status != AppointmentStatus.Cancelled));
 
         // Use the same pagination rules as your existing method.
         var allowedPageSizes = new[] { 10, 25, 50, 100 };
@@ -373,7 +374,8 @@ public class PatientService : IPatientService
                 p.Visits.Any(v => v.DoctorId == doctorId.Value) ||
                 _context.Appointments.Any(a =>
                     a.PatientId == p.PatientId &&
-                    a.DoctorId == doctorId.Value)
+                    a.DoctorId == doctorId.Value &&
+                    a.Status != AppointmentStatus.Cancelled)
             ))
         .Include(p => p.Visits)
             .ThenInclude(v => v.Doctor)
