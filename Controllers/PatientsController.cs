@@ -256,8 +256,7 @@ public async Task<IActionResult> MyProfile([FromServices] AppDbContext db)
 
     if (patient == null)
     {
-        return NotFound(
-            "No patient record is linked to your account. Please contact hospital staff.");
+      return View("NoRecord");
     }
 
 var model = new PatientProfileViewModel

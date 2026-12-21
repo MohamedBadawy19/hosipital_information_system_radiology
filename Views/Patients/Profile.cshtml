@@ -23,7 +23,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>Patient Profile</h2>
 
-@if (!User.IsInRole("Patient"))
+@if (User.IsInRole("Admin") || User.IsInRole("Staff"))
 {
     <div>
         <a asp-action="Edit"
@@ -191,6 +191,10 @@ else
                     <th>Body Part</th>
                     <th>Status</th>
                     <th>Report</th>
+                    @if (!User.IsInRole("Patient"))
+                    {
+                        <th>Actions</th>
+                    }
                 </tr>
             </thead>
             <tbody>
@@ -206,6 +210,17 @@ else
                                 ? scan.ReportText
                                 : "—")
                         </td>
+                        @if (!User.IsInRole("Patient"))
+                        {
+                            <td>
+                                <a asp-controller="ScanRequests"
+                                asp-action="Details"
+                                asp-route-id="@scan.ScanRequestId"
+                                class="btn btn-sm btn-outline-primary">
+                                    Open
+                                </a>
+                            </td>
+                        }
                     </tr>
                 }
             </tbody>
