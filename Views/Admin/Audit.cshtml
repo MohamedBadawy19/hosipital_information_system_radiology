@@ -1,0 +1,5 @@
+@model HospitalSystem.Models.ViewModels.PagedResult<HospitalSystem.Models.AuditLog>
+@{ ViewData["Title"] = "Audit log"; }
+<div class="container py-4"><h1>Audit log</h1><div class="table-responsive"><table class="table"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Record</th><th>Details</th></tr></thead><tbody>
+@foreach (var item in Model.Items) { <tr><td>@item.CreatedAt.ToString("g")</td><td>@(item.User?.FullName ?? "System")</td><td>@item.Action</td><td>@item.Entity</td><td>@item.EntityId</td><td>@item.Details</td></tr> }
+</tbody></table></div><nav><ul class="pagination">@for (var p = 1; p <= Model.TotalPages; p++) { <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" asp-action="Audit" asp-route-page="@p">@p</a></li> }</ul></nav></div>

@@ -1,0 +1,8 @@
+@model HospitalSystem.Models.ViewModels.DashboardViewModel
+@{ ViewData["Title"] = "Administration dashboard"; }
+<div class="container py-4"><h1>Administration dashboard</h1>
+<div class="row g-3 my-2"><div class="col-md-6"><div class="card card-body"><span class="text-muted">Patients</span><strong class="fs-3">@Model.PatientCount</strong></div></div><div class="col-md-6"><div class="card card-body"><span class="text-muted">Unread contact messages</span><strong class="fs-3">@Model.UnreadMessageCount</strong></div></div></div>
+<h2 class="h4 mt-4">Appointments by status</h2><table class="table"><thead><tr><th>Status</th><th>Count</th></tr></thead><tbody>@foreach (var item in Model.AppointmentsByStatus) { <tr><td>@item.Key</td><td>@item.Value</td></tr> }</tbody></table>
+<h2 class="h4 mt-4">Visits by month</h2><table class="table"><thead><tr><th>Month</th><th>Count</th></tr></thead><tbody>@foreach (var item in Model.CompletedVisitsByMonth) { <tr><td>@item.Month</td><td>@item.Count</td></tr> }</tbody></table>
+<h2 class="h4 mt-4">Scan requests by status</h2><table class="table"><thead><tr><th>Status</th><th>Count</th></tr></thead><tbody>@foreach (var item in Model.ScanRequestsByStatus) { <tr><td>@item.Key</td><td>@item.Value</td></tr> }</tbody></table>
+<a asp-action="Messages" class="btn btn-outline-primary">Contact messages</a> <a asp-action="Audit" class="btn btn-outline-secondary">Audit log</a></div>

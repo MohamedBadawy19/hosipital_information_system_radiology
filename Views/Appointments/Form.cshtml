@@ -1,0 +1,26 @@
+@model HospitalSystem.Models.ViewModels.AppointmentFormViewModel
+@{ var editing = Model.AppointmentId != 0; ViewData["Title"] = editing ? "Reschedule appointment" : "Book appointment"; }
+<div class="container py-4"><h1>@ViewData["Title"]</h1><form asp-action="@(editing ? "Reschedule" : "Create")" method="post">
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div><input asp-for="AppointmentId" type="hidden" />
+<div class="mb-3"><label asp-for="PatientId" class="form-label">Patient</label><select asp-for="PatientId" asp-items="Model.Patients" class="form-select"><option value="">Choose patient</option></select><span asp-validation-for="PatientId" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="DoctorId" class="form-label">Doctor</label><select asp-for="DoctorId" asp-items="Model.Doctors" class="form-select"><option value="">Choose doctor</option></select><span asp-validation-for="DoctorId" class="text-danger"></span></div>
+<div class="row"><div class="col-md-6 mb-3"><label asp-for="Date" class="form-label">Date</label><input asp-for="Date" type="date" class="form-control" /><span asp-validation-for="Date" class="text-danger"></span></div><div class="col-md-6 mb-3"><label asp-for="StartTime" class="form-label">Available start time</label><select asp-for="StartTime" asp-items="Model.Slots" class="form-select"><option value="">Choose doctor and date</option></select><span asp-validation-for="StartTime" class="text-danger"></span></div></div>
+<div class="mb-3"><label asp-for="Reason" class="form-label"></label><textarea asp-for="Reason" class="form-control" rows="3"></textarea><span asp-validation-for="Reason" class="text-danger"></span></div><button class="btn btn-primary" type="submit">Save appointment</button> <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+</form></div>
+<script>
+(() => {
+    const doctor = document.getElementById('DoctorId');
+    const date = document.getElementById('Date');
+    const slots = document.getElementById('StartTime');
+    async function refreshSlots() {
+        slots.replaceChildren(new Option('Loading available times...', ''));
+        if (!doctor.value || !date.value) { slots.replaceChildren(new Option('Choose doctor and date', '')); return; }
+        const response = await fetch('@Url.Action("AvailableSlots")?doctorId=' + encodeURIComponent(doctor.value) + '&date=' + encodeURIComponent(date.value));
+        const values = await response.json();
+        slots.replaceChildren(new Option(values.length ? 'Choose a time' : 'No slots available', ''));
+        for (const value of values) slots.add(new Option(value.substring(0, 5), value));
+    }
+    doctor.addEventListener('change', refreshSlots);
+    date.addEventListener('change', refreshSlots);
+})();
+</script>

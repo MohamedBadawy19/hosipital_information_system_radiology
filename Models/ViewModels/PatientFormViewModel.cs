@@ -20,7 +20,7 @@ public class PatientFormViewModel
 
     [Required(ErrorMessage = "Please enter a phone number.")]
     [StringLength(20, ErrorMessage = "The phone number cannot be longer than 20 characters.")]
-    [RegularExpression(@"^[0-9+\s()\-]{7,20}$", ErrorMessage = "Please enter a valid phone number.")]
+    [RegularExpression(@"^[0-9+() -]{7,20}$", ErrorMessage = "Enter a valid phone number.")]
     public string Phone { get; set; } = string.Empty;
 
     [EmailAddress(ErrorMessage = "Please enter a valid email address.")]

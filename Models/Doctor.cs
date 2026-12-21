@@ -26,4 +26,5 @@ public class Doctor
 
     // Navigation property
     public ICollection<Visit> Visits { get; set; } = new List<Visit>();
+    public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }

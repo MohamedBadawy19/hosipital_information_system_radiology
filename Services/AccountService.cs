@@ -16,7 +16,7 @@ namespace HospitalSystem.Services;
 // The controller depends on IAccountService, not directly on AccountService.
 // This means the controller does not need to know how authentication is implemented.
 
-public class AccountService(AppDbContext context) : IAccountService
+public class AccountService(AppDbContext context, IAuditService audit) : IAccountService
 {
     private readonly PasswordHasher<User> _hasher = new();
 
@@ -64,19 +64,36 @@ public class AccountService(AppDbContext context) : IAccountService
         };
         user.PasswordHash = _hasher.HashPassword(user, model.Password);
 
+        var staffId = await context.Users.Where(x => x.RoleId == UserRole.Staff).Select(x => (int?)x.UserId).FirstOrDefaultAsync();
+        if (staffId is null) return AccountResult.Fail("Patient registration is not available until staff setup is complete.");
         context.Users.Add(user);
-
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
             await context.SaveChangesAsync();
+            var patient = new Patient
+            {
+                UserId = user.UserId,
+                CreatedBy = staffId.Value,
+                FullName = user.FullName,
+                DateOfBirth = model.DateOfBirth!.Value,
+                Phone = model.Phone.Trim(),
+                Email = user.Email,
+                IsActive = true
+            };
+            context.Patients.Add(patient);
+            await context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            await audit.RecordAsync(user.UserId, "registered", "patient", patient.PatientId);
         }
         catch (DbUpdateException)
         {
+            await transaction.RollbackAsync();
+            context.Entry(user).State = EntityState.Detached;
             // Two people registering the same email at the same moment: the unique index refuses the second.
             return AccountResult.Fail("An account with this email address already exists.");
         }
 
-        // TODO (with Member 2): link this user to a patient record via patients.user_id.
         return AccountResult.Ok();
     }
 }

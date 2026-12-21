@@ -1,0 +1,14 @@
+@model HospitalSystem.ViewModels.ContactMessageViewModel
+@{ ViewData["Title"] = "Contact the department"; }
+<div class="container py-4"><h1>Contact the radiology department</h1>
+@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+<form asp-action="Index" method="post" class="ris-form" novalidate>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="visually-hidden" aria-hidden="true"><label asp-for="Website"></label><input asp-for="Website" tabindex="-1" autocomplete="off" /></div>
+    <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Subject" class="form-label"></label><input asp-for="Subject" class="form-control" /><span asp-validation-for="Subject" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Message" class="form-label"></label><textarea asp-for="Message" class="form-control" rows="6"></textarea><span asp-validation-for="Message" class="text-danger"></span></div>
+    <button class="btn btn-primary" type="submit">Send message</button>
+</form></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -36,7 +36,8 @@ public class UsersController(IUserAdminService users) : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var result = await users.CreateInternalUserAsync(model);
+        var actingUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var result = await users.CreateInternalUserAsync(model, actingUserId);
 
         if (!result.Succeeded)
         {

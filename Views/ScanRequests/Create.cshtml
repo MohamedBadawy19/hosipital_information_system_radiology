@@ -1,0 +1,7 @@
+@model HospitalSystem.Models.ViewModels.ScanRequestFormViewModel
+@{ ViewData["Title"] = "Request radiology scan"; }
+<div class="container py-4"><h1>Request a scan</h1><form asp-action="Create" method="post"><div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="mb-3"><label asp-for="PatientId" class="form-label">Patient</label><select asp-for="PatientId" asp-items="Model.Patients" class="form-select"><option value="">Choose patient</option></select><span asp-validation-for="PatientId" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Modality" class="form-label">Modality</label><select asp-for="Modality" class="form-select"><option value="1">X-ray</option><option value="2">CT</option><option value="3">MRI</option><option value="4">Ultrasound</option><option value="5">Mammography</option></select></div>
+<div class="mb-3"><label asp-for="BodyPart" class="form-label"></label><input asp-for="BodyPart" class="form-control" /><span asp-validation-for="BodyPart" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="ClinicalNotes" class="form-label"></label><textarea asp-for="ClinicalNotes" class="form-control"></textarea><span asp-validation-for="ClinicalNotes" class="text-danger"></span></div><button class="btn btn-primary">Submit request</button></form></div>

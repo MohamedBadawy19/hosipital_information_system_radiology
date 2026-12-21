@@ -1,0 +1,5 @@
+@model IReadOnlyList<HospitalSystem.Models.ContactMessage>
+@{ ViewData["Title"] = "Contact messages"; }
+<div class="container py-4"><h1>Contact messages</h1><div class="table-responsive"><table class="table"><thead><tr><th>Received</th><th>Name</th><th>Email</th><th>Subject</th><th>Message</th><th></th></tr></thead><tbody>
+@foreach (var item in Model) { <tr class="@(item.IsRead ? "" : "table-info")"><td>@item.CreatedAt.ToString("g")</td><td>@item.Name</td><td>@item.Email</td><td>@item.Subject</td><td>@item.Message</td><td>@if (!item.IsRead) { <form asp-action="MarkRead" method="post"><input type="hidden" name="id" value="@item.MessageId" /><button class="btn btn-sm btn-outline-primary" type="submit">Mark read</button></form> }</td></tr> }
+</tbody></table></div></div>
