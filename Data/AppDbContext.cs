@@ -1,4 +1,5 @@
 using HospitalSystem.Models;
+using HospitalSystem.Data.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalSystem.Data;
@@ -200,7 +201,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.Entity<Visit>()
             .HasOne(v => v.Patient)
-            .WithMany(p => p.Visits)
+            .WithMany(patient => patient.Visits)
             .HasForeignKey(v => v.PatientId)
             .OnDelete(DeleteBehavior.Restrict);
 
@@ -220,6 +221,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasIndex(v => v.AppointmentId)
             .IsUnique();
 
+        modelBuilder.ApplyConfiguration(new AppointmentConfiguration());
+    
             
     }
 
