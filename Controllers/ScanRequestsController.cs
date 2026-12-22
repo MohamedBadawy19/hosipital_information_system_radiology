@@ -12,21 +12,22 @@ namespace HospitalSystem.Controllers;
 public class ScanRequestsController(IScanRequestService scans, IPatientFileService files) : Controller
 {
     private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int? DoctorUserId => User.IsInRole("Doctor") ? UserId : null;
 
     [HttpGet]
     public async Task<IActionResult> Index(ScanStatus? status, int? patientId, int page = 1)
     {
-        return View(await scans.GetAllAsync(status, patientId, page));
+        return View(await scans.GetAllAsync(status, patientId, page, DoctorUserId));
     }
 
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
-        var request = await scans.GetByIdAsync(id);
+        var request = await scans.GetByIdAsync(id, DoctorUserId);
         if (request == null)
             return NotFound();
 
-        ViewBag.Files = await files.GetForScanAsync(id);
+        ViewBag.Files = await files.GetForScanAsync(id, DoctorUserId);
         return View(request);
     }
 
@@ -34,7 +35,7 @@ public class ScanRequestsController(IScanRequestService scans, IPatientFileServi
     public async Task<IActionResult> Create(int? patientId)
     {
         var model = new ScanRequestFormViewModel { PatientId = patientId ?? 0 };
-        await scans.PopulateListsAsync(model);
+        await scans.PopulateListsAsync(model, DoctorUserId);
         return View(model);
     }
 
@@ -52,7 +53,7 @@ public class ScanRequestsController(IScanRequestService scans, IPatientFileServi
             ModelState.AddModelError(string.Empty, error);
         }
 
-        await scans.PopulateListsAsync(model);
+        await scans.PopulateListsAsync(model, DoctorUserId);
         return View(model);
     }
 
@@ -72,7 +73,7 @@ public class ScanRequestsController(IScanRequestService scans, IPatientFileServi
     [HttpGet, Authorize(Policy = Policies.DoctorOnly)]
     public async Task<IActionResult> Report(int id)
     {
-        var request = await scans.GetByIdAsync(id);
+        var request = await scans.GetByIdAsync(id, DoctorUserId);
         if (request == null)
             return NotFound();
         if (request.Status != ScanStatus.Performed)

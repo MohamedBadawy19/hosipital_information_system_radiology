@@ -6,9 +6,9 @@ namespace HospitalSystem.Services;
 public interface IScanRequestService
 {
     Task<ScanRequestListViewModel> GetAllAsync(
-        ScanStatus? status = null, int? patientId = null, int page = 1);
-    Task<ScanRequest?> GetByIdAsync(int id);
-    Task PopulateListsAsync(ScanRequestFormViewModel model);
+        ScanStatus? status = null, int? patientId = null, int page = 1, int? doctorUserId = null);
+    Task<ScanRequest?> GetByIdAsync(int id, int? doctorUserId = null);
+    Task PopulateListsAsync(ScanRequestFormViewModel model, int? doctorUserId = null);
 
     // Each method returns null on success, otherwise a message for the user.
     Task<(int Id, string? Error)> CreateAsync(ScanRequestFormViewModel model, int userId);

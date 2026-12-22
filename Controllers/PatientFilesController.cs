@@ -11,12 +11,16 @@ namespace HospitalSystem.Controllers;
 public class PatientFilesController(IPatientFileService files) : Controller
 {
     private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int? DoctorUserId => User.IsInRole("Doctor") ? UserId : null;
 
     [HttpGet]
     public async Task<IActionResult> Index(int patientId)
     {
+        if (DoctorUserId is int docUserId && !await files.CanDoctorAccessPatientAsync(patientId, docUserId))
+            return Forbid();
+
         ViewBag.PatientId = patientId;
-        return View(await files.GetForPatientAsync(patientId));
+        return View(await files.GetForPatientAsync(patientId, DoctorUserId));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -24,7 +28,7 @@ public class PatientFilesController(IPatientFileService files) : Controller
     public async Task<IActionResult> Upload(FileUploadViewModel model)
     {
         var error = ModelState.IsValid
-            ? await files.UploadAsync(model, UserId)
+            ? await files.UploadAsync(model, UserId, DoctorUserId)
             : "Choose a file and a category.";
 
         TempData[error == null ? "Success" : "Error"] = error ?? "File uploaded.";
@@ -37,7 +41,7 @@ public class PatientFilesController(IPatientFileService files) : Controller
     [HttpGet]
     public async Task<IActionResult> Download(int id)
     {
-        var file = await files.OpenAsync(id, UserId);
+        var file = await files.OpenAsync(id, UserId, DoctorUserId);
         if (file == null)
             return NotFound();
 

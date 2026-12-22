@@ -204,15 +204,44 @@ public sealed class AppointmentService(
         if (validationError is not null)
             return AppointmentResult.Failure(validationError);
 
+        var previousDoctor = appointment.Doctor;
+        var previousDoctorId = appointment.DoctorId;
+        var previousEventId = appointment.CalendarEventId;
+        var doctorChanged = previousDoctorId != doctorId;
+
         appointment.PatientId = patientId;
         appointment.DoctorId = doctorId;
         appointment.StartTime = start;
         appointment.EndTime = start.AddMinutes(SlotMinutes);
         appointment.Reason = reason.Trim();
         appointment.UpdatedAt = DateTime.Now;
+        if (doctorChanged)
+            appointment.CalendarEventId = null;
 
         if (!await SaveWithoutSlotConflictAsync(cancellationToken))
             return AppointmentResult.Failure("That slot was just taken. Choose another available time.");
+
+        if (doctorChanged && !string.IsNullOrWhiteSpace(previousEventId))
+        {
+            var previousEvent = new Appointment
+            {
+                AppointmentId = appointment.AppointmentId,
+                PatientId = appointment.PatientId,
+                DoctorId = previousDoctorId,
+                Doctor = previousDoctor,
+                CalendarEventId = previousEventId
+            };
+            var deleteResult = await calendar.DeleteAsync(previousEvent, cancellationToken);
+            if (!deleteResult.Succeeded && deleteResult.Configured)
+            {
+                logger.LogWarning(
+                    "Could not remove previous calendar event {EventId} for doctor {DoctorId} when rescheduling appointment {AppointmentId}: {Error}",
+                    previousEventId,
+                    previousDoctorId,
+                    appointment.AppointmentId,
+                    deleteResult.Error);
+            }
+        }
 
         await LoadRelationsAsync(appointment, cancellationToken);
         await SynchronizeCalendarAsync(appointment, cancellationToken);

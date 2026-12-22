@@ -10,7 +10,7 @@ public interface IPatientService
     Task<PatientsListViewModel> GetPatientsAsync(
         int page = 1, int pageSize = 10);
 
-    Task<bool> DeleteAsync(int id);
+    Task<string?> DeleteAsync(int id);
 
     Task<string?> ValidatePhotoAsync(
         IFormFile? photo);

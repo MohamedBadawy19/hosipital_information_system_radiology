@@ -11,6 +11,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDataProtection();
 
 
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
     connectionString = "Host=localhost;Database=hospital_system;Username=postgres";
@@ -29,7 +30,7 @@ builder.Services.AddScoped<
     GoogleCalendarCredentialStore>();
 builder.Services.AddHttpClient();
 
-builder.Services.AddDataProtection();
+
 
 
 //  authentication, authorization policies, account services

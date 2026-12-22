@@ -3,6 +3,7 @@ using HospitalSystem.Data;
 using HospitalSystem.Models;
 using HospitalSystem.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace HospitalSystem.Services;
 
@@ -67,21 +68,39 @@ public class PatientService : IPatientService
     }
 
     // 2. Delete patient
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<string?> DeleteAsync(int id)
     {
         var patient = await _context.Patients.FindAsync(id);
 
         if (patient == null)
-            return false;
+            return "Patient not found.";
+
+        var hasRelatedRecords =
+            await _context.Appointments.AnyAsync(a => a.PatientId == id)
+            || await _context.Visits.AnyAsync(v => v.PatientId == id)
+            || await _context.ScanRequests.AnyAsync(s => s.PatientId == id)
+            || await _context.PatientFiles.AnyAsync(f => f.PatientId == id);
+
+        if (hasRelatedRecords)
+            return "This patient cannot be deleted because they have existing appointments, visits, scan requests, or files.";
 
         var photoPath = patient.PhotoPath;
 
         _context.Patients.Remove(patient);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            _context.ChangeTracker.Clear();
+            return "This patient cannot be deleted because they have existing appointments, visits, scan requests, or files.";
+        }
 
         _photos.Delete(photoPath);
 
-        return true;
+        return null;
     }
 
     // 3. Validate uploaded photo

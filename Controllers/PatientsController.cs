@@ -59,7 +59,8 @@ public class PatientsController : Controller
     public async Task<IActionResult> Delete(
         int id, int page = 1, int pageSize = 10)
     {
-        await _patients.DeleteAsync(id);
+        var error = await _patients.DeleteAsync(id);
+        TempData[error == null ? "Success" : "Error"] = error ?? "Patient deleted successfully.";
 
         return RedirectToAction(nameof(Index), new { page, pageSize });
     }

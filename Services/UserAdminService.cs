@@ -110,6 +110,15 @@ public class UserAdminService(AppDbContext context) : IUserAdminService
 
         context.Users.Add(user);
 
+        if (model.Role == UserRole.Doctor)
+        {
+            context.Doctors.Add(new Doctor
+            {
+                User = user,
+                Specialty = "Radiology"
+            });
+        }
+
         try
         {
             await context.SaveChangesAsync();
@@ -119,7 +128,7 @@ public class UserAdminService(AppDbContext context) : IUserAdminService
             return AccountResult.Fail("An account with this email address already exists.");
         }
 
-        // TODO: call IAuditService (Member 5). For Doctor accounts, Member 5 creates the doctors row.
+        // TODO: call IAuditService (Member 5).
         return AccountResult.Ok();
     }
 }

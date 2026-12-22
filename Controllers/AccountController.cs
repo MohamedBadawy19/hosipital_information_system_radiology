@@ -106,11 +106,13 @@ public class AccountController(IAccountService accounts) : Controller
 
     private IActionResult RedirectToRoleHome(UserRole role)
     {
-        // TODO: point Patient, Doctor and Admin at their own pages once the other members' pages exist.
+
         return role switch
         {
             UserRole.Admin => RedirectToAction("Index", "Users"),
             UserRole.Staff => RedirectToAction("Index", "Patients"),
+            UserRole.Doctor => RedirectToAction("Index", "Appointments"),
+            UserRole.Patient => RedirectToAction("MyProfile", "Patients"),
             _ => RedirectToAction("Index", "Home")
         };
     }

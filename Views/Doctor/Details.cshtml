@@ -9,12 +9,7 @@
 
     <h2>Doctor Profile</h2>
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success">
-            @TempData["Success"]
-        </div>
-    }
+    <partial name="_Messages" />
 
     <div class="card mt-3 shadow-sm">
         <div class="card-body">

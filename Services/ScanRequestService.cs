@@ -12,10 +12,53 @@ public class ScanRequestService(AppDbContext db, IDoctorService doctors, IAuditS
     private const string Entity = "scan_request";
     private const int PageSize = 25;
 
+    private Task<int?> GetDoctorIdAsync(int userId) =>
+        db.Doctors.AsNoTracking()
+            .Where(d => d.UserId == userId)
+            .Select(d => (int?)d.DoctorId)
+            .FirstOrDefaultAsync();
+
+    private IQueryable<Patient> AssignedPatientsFor(int doctorId) =>
+        db.Patients.AsNoTracking()
+            .Where(p =>
+                p.Visits.Any(v => v.DoctorId == doctorId) ||
+                db.Appointments.Any(a =>
+                    a.PatientId == p.PatientId &&
+                    a.DoctorId == doctorId &&
+                    a.Status != AppointmentStatus.Cancelled));
+
+    private Task<bool> CanDoctorAccessPatientAsync(int patientId, int doctorId) =>
+        AssignedPatientsFor(doctorId).AnyAsync(p => p.PatientId == patientId);
+
     public async Task<ScanRequestListViewModel> GetAllAsync(
-        ScanStatus? status = null, int? patientId = null, int page = 1)
+        ScanStatus? status = null, int? patientId = null, int page = 1, int? doctorUserId = null)
     {
         var query = db.ScanRequests.AsNoTracking().AsQueryable();
+
+        if (doctorUserId is int docUserId)
+        {
+            var doctorId = await GetDoctorIdAsync(docUserId);
+            if (doctorId is null)
+            {
+                return new ScanRequestListViewModel
+                {
+                    Items = [],
+                    Status = status,
+                    PatientId = patientId,
+                    Page = 1,
+                    PageSize = PageSize,
+                    TotalCount = 0
+                };
+            }
+
+            query = query.Where(s =>
+                s.RequestedByDoctorId == doctorId.Value ||
+                s.Patient!.Visits.Any(v => v.DoctorId == doctorId.Value) ||
+                db.Appointments.Any(a =>
+                    a.PatientId == s.PatientId &&
+                    a.DoctorId == doctorId.Value &&
+                    a.Status != AppointmentStatus.Cancelled));
+        }
 
         if (status.HasValue)
             query = query.Where(s => s.Status == status.Value);
@@ -67,16 +110,58 @@ public class ScanRequestService(AppDbContext db, IDoctorService doctors, IAuditS
          */
     }
 
-    public async Task<ScanRequest?> GetByIdAsync(int id) =>
-        await db.ScanRequests.AsNoTracking()
+    public async Task<ScanRequest?> GetByIdAsync(int id, int? doctorUserId = null)
+    {
+        var query = db.ScanRequests.AsNoTracking()
             .Include(s => s.Patient)
             .Include(s => s.RequestedByDoctor).ThenInclude(d => d!.User)
             .Include(s => s.ReportedByDoctor).ThenInclude(d => d!.User)
-            .FirstOrDefaultAsync(s => s.ScanRequestId == id);
+            .Where(s => s.ScanRequestId == id);
 
-    public async Task PopulateListsAsync(ScanRequestFormViewModel model)
+        if (doctorUserId is int docUserId)
+        {
+            var doctorId = await GetDoctorIdAsync(docUserId);
+            if (doctorId is null)
+                return null;
+
+            query = query.Where(s =>
+                s.RequestedByDoctorId == doctorId.Value ||
+                s.Patient!.Visits.Any(v => v.DoctorId == doctorId.Value) ||
+                db.Appointments.Any(a =>
+                    a.PatientId == s.PatientId &&
+                    a.DoctorId == doctorId.Value &&
+                    a.Status != AppointmentStatus.Cancelled));
+        }
+
+        return await query.FirstOrDefaultAsync();
+    }
+
+    public async Task PopulateListsAsync(ScanRequestFormViewModel model, int? doctorUserId = null)
     {
-        var patients = await db.Patients.AsNoTracking()
+        IQueryable<Patient> patientsQuery = db.Patients.AsNoTracking();
+        IQueryable<Visit> visitsQuery = db.Visits.AsNoTracking();
+
+        if (doctorUserId is int docUserId)
+        {
+            var doctorId = await GetDoctorIdAsync(docUserId);
+            if (doctorId is null)
+            {
+                model.Patients = [];
+                model.Visits = [];
+                return;
+            }
+
+            patientsQuery = AssignedPatientsFor(doctorId.Value);
+            visitsQuery = visitsQuery.Where(v =>
+                v.DoctorId == doctorId.Value ||
+                v.Patient!.Visits.Any(pv => pv.DoctorId == doctorId.Value) ||
+                db.Appointments.Any(a =>
+                    a.PatientId == v.PatientId &&
+                    a.DoctorId == doctorId.Value &&
+                    a.Status != AppointmentStatus.Cancelled));
+        }
+
+        var patients = await patientsQuery
             .OrderBy(p => p.FullName)
             .Select(p => new { p.PatientId, p.FullName })
             .ToListAsync();
@@ -84,7 +169,7 @@ public class ScanRequestService(AppDbContext db, IDoctorService doctors, IAuditS
             .Select(p => new SelectListItem($"{p.FullName} (#{p.PatientId})", p.PatientId.ToString()))
             .ToList();
 
-        var visits = await db.Visits.AsNoTracking()
+        var visits = await visitsQuery
             .OrderByDescending(v => v.VisitDate)
             .Select(v => new
             {
@@ -130,6 +215,9 @@ public class ScanRequestService(AppDbContext db, IDoctorService doctors, IAuditS
 
         if (!await db.Patients.AnyAsync(p => p.PatientId == model.PatientId))
             return (0, "The selected patient does not exist.");
+
+        if (!await CanDoctorAccessPatientAsync(model.PatientId, doctor.DoctorId))
+            return (0, "You can only request scans for patients assigned to you.");
 
         if (model.VisitId.HasValue && !await db.Visits.AnyAsync(v =>
                 v.VisitId == model.VisitId.Value && v.PatientId == model.PatientId))
@@ -203,7 +291,13 @@ public class ScanRequestService(AppDbContext db, IDoctorService doctors, IAuditS
         var text = reportText.Trim();
         var now = DateTime.Now;
         var rows = await db.ScanRequests
-            .Where(s => s.ScanRequestId == id && s.Status == ScanStatus.Performed)
+            .Where(s => s.ScanRequestId == id && s.Status == ScanStatus.Performed &&
+                        (s.RequestedByDoctorId == doctor.DoctorId ||
+                         s.Patient!.Visits.Any(v => v.DoctorId == doctor.DoctorId) ||
+                         db.Appointments.Any(a =>
+                             a.PatientId == s.PatientId &&
+                             a.DoctorId == doctor.DoctorId &&
+                             a.Status != AppointmentStatus.Cancelled)))
             .ExecuteUpdateAsync(set => set
                 .SetProperty(s => s.Status, ScanStatus.Reported)
                 .SetProperty(s => s.ReportText, text)
@@ -211,7 +305,7 @@ public class ScanRequestService(AppDbContext db, IDoctorService doctors, IAuditS
                 .SetProperty(s => s.ReportedAt, now));
 
         if (rows == 0)
-            return "Only a performed scan without a report can be reported.";
+            return "Only a performed scan without a report for one of your patients can be reported.";
 
         await audit.LogAsync(userId, "report", Entity, id);
         return null;

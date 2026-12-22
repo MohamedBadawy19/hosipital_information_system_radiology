@@ -22,19 +22,58 @@ public class PatientFileService(AppDbContext db, IWebHostEnvironment env, IAudit
     // Outside wwwroot, so files can only be reached through the authorized download action.
     private string Folder => Path.Combine(env.ContentRootPath, "App_Data", "radiology");
 
-    public async Task<IReadOnlyList<PatientFile>> GetForPatientAsync(int patientId) =>
-        await db.PatientFiles.AsNoTracking()
+    private Task<int?> GetDoctorIdAsync(int userId) =>
+        db.Doctors.AsNoTracking()
+            .Where(d => d.UserId == userId)
+            .Select(d => (int?)d.DoctorId)
+            .FirstOrDefaultAsync();
+
+    public async Task<bool> CanDoctorAccessPatientAsync(int patientId, int userId)
+    {
+        var doctorId = await GetDoctorIdAsync(userId);
+        if (doctorId is null)
+            return false;
+
+        return await db.Visits.AnyAsync(v => v.PatientId == patientId && v.DoctorId == doctorId.Value)
+            || await db.Appointments.AnyAsync(a =>
+                a.PatientId == patientId &&
+                a.DoctorId == doctorId.Value &&
+                a.Status != AppointmentStatus.Cancelled)
+            || await db.ScanRequests.AnyAsync(s =>
+                s.PatientId == patientId &&
+                s.RequestedByDoctorId == doctorId.Value);
+    }
+
+    public async Task<IReadOnlyList<PatientFile>> GetForPatientAsync(int patientId, int? doctorUserId = null)
+    {
+        if (doctorUserId is int docUserId && !await CanDoctorAccessPatientAsync(patientId, docUserId))
+            return [];
+
+        return await db.PatientFiles.AsNoTracking()
             .Where(f => f.PatientId == patientId)
             .OrderByDescending(f => f.UploadedAt)
             .ToListAsync();
+    }
 
-    public async Task<IReadOnlyList<PatientFile>> GetForScanAsync(int scanRequestId) =>
-        await db.PatientFiles.AsNoTracking()
+    public async Task<IReadOnlyList<PatientFile>> GetForScanAsync(int scanRequestId, int? doctorUserId = null)
+    {
+        if (doctorUserId is int docUserId)
+        {
+            var scanPatientId = await db.ScanRequests.AsNoTracking()
+                .Where(s => s.ScanRequestId == scanRequestId)
+                .Select(s => (int?)s.PatientId)
+                .FirstOrDefaultAsync();
+            if (scanPatientId is null || !await CanDoctorAccessPatientAsync(scanPatientId.Value, docUserId))
+                return [];
+        }
+
+        return await db.PatientFiles.AsNoTracking()
             .Where(f => f.ScanRequestId == scanRequestId)
             .OrderByDescending(f => f.UploadedAt)
             .ToListAsync();
+    }
 
-    public async Task<string?> UploadAsync(FileUploadViewModel model, int userId)
+    public async Task<string?> UploadAsync(FileUploadViewModel model, int userId, int? doctorUserId = null)
     {
         var file = model.File;
         if (file == null || file.Length == 0)
@@ -52,6 +91,8 @@ public class PatientFileService(AppDbContext db, IWebHostEnvironment env, IAudit
 
         if (!await db.Patients.AnyAsync(p => p.PatientId == model.PatientId))
             return "The patient does not exist.";
+        if (doctorUserId is int docUserId && !await CanDoctorAccessPatientAsync(model.PatientId, docUserId))
+            return "You can only upload files for patients assigned to you.";
         if (model.ScanRequestId.HasValue && !await db.ScanRequests.AnyAsync(s =>
                 s.ScanRequestId == model.ScanRequestId.Value && s.PatientId == model.PatientId))
             return "The scan request belongs to a different patient.";
@@ -96,10 +137,12 @@ public class PatientFileService(AppDbContext db, IWebHostEnvironment env, IAudit
         return null;
     }
 
-    public async Task<(Stream Content, string ContentType, string OriginalName)?> OpenAsync(int fileId, int userId)
+    public async Task<(Stream Content, string ContentType, string OriginalName)?> OpenAsync(int fileId, int userId, int? doctorUserId = null)
     {
         var record = await db.PatientFiles.AsNoTracking().FirstOrDefaultAsync(f => f.FileId == fileId);
         if (record == null)
+            return null;
+        if (doctorUserId is int docUserId && !await CanDoctorAccessPatientAsync(record.PatientId, docUserId))
             return null;
 
         var path = Path.Combine(Folder, Path.GetFileName(record.StoredName));

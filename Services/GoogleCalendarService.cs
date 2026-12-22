@@ -59,16 +59,21 @@ public sealed class GoogleCalendarService(
             var doctorName = string.IsNullOrWhiteSpace(appointment.Doctor?.User?.FullName)
                 ? $"Doctor #{appointment.DoctorId}"
                 : appointment.Doctor.User.FullName.Trim();
+            var doctorDisplayName = doctorName.StartsWith("Dr.", StringComparison.OrdinalIgnoreCase)
+                || doctorName.StartsWith("Dr ", StringComparison.OrdinalIgnoreCase)
+                || doctorName.StartsWith("Doctor ", StringComparison.OrdinalIgnoreCase)
+                ? doctorName
+                : $"Dr. {doctorName}";
             var specialty = appointment.Doctor?.Specialty?.Trim();
             var description = $"Appointment: #{appointment.AppointmentId}{Environment.NewLine}" +
                 $"Patient: {patientName}{Environment.NewLine}" +
-                $"Doctor: Dr. {doctorName}{Environment.NewLine}" +
+                $"Doctor: {doctorDisplayName}{Environment.NewLine}" +
                 (string.IsNullOrWhiteSpace(specialty) ? string.Empty : $"Specialty: {specialty}{Environment.NewLine}") +
                 (string.IsNullOrWhiteSpace(appointment.Reason) ? string.Empty : $"Reason: {appointment.Reason.Trim()}");
 
             request.Content = JsonContent.Create(new GoogleEvent
             {
-                Summary = $"Radiology appointment: {patientName} — Dr. {doctorName}",
+                Summary = $"Radiology appointment: {patientName} — {doctorDisplayName}",
                 Description = description,
                 Start = new GoogleDateTime { DateTime = appointment.StartTime.ToString("yyyy-MM-dd'T'HH:mm:ss"), TimeZone = TimeZone },
                 End = new GoogleDateTime { DateTime = appointment.EndTime.ToString("yyyy-MM-dd'T'HH:mm:ss"), TimeZone = TimeZone }
