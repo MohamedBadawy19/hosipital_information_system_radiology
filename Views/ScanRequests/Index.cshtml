@@ -1,26 +1,25 @@
-@model IReadOnlyList<ScanRequest>
+@model ScanRequestListViewModel
 @{
     ViewData["Title"] = "Scan requests";
-    var selected = ViewBag.Status as ScanStatus?;
 }
 
 <div class="ris-page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
     <h1>Scan requests</h1>
     @if (User.IsInRole("Doctor"))
     {
-        <a class="btn btn-ris" asp-action="Create" asp-route-patientId="@ViewBag.PatientId">Request a scan</a>
+        <a class="btn btn-ris" asp-action="Create" asp-route-patientId="@Model.PatientId">Request a scan</a>
     }
 </div>
 
 <partial name="_Messages" />
 
 <div class="d-flex flex-wrap gap-2 mb-3">
-    <a class="btn btn-sm @(selected == null ? "btn-ris" : "btn-ris-outline")"
-       asp-action="Index" asp-route-patientId="@ViewBag.PatientId">All</a>
+    <a class="btn btn-sm @(Model.Status == null ? "btn-ris" : "btn-ris-outline")"
+       asp-action="Index" asp-route-patientId="@Model.PatientId">All</a>
     @foreach (var status in Enum.GetValues<ScanStatus>())
     {
-        <a class="btn btn-sm @(selected == status ? "btn-ris" : "btn-ris-outline")"
-           asp-action="Index" asp-route-status="@status" asp-route-patientId="@ViewBag.PatientId">@status</a>
+        <a class="btn btn-sm @(Model.Status == status ? "btn-ris" : "btn-ris-outline")"
+           asp-action="Index" asp-route-status="@status" asp-route-patientId="@Model.PatientId">@status</a>
     }
 </div>
 
@@ -28,20 +27,51 @@
     <table class="table table-ris">
         <thead><tr><th>Patient</th><th>Scan</th><th>Status</th><th>Requested</th><th></th></tr></thead>
         <tbody>
-        @foreach (var scan in Model)
+        @foreach (var scan in Model.Items)
         {
             <tr>
-                <td>@scan.Patient?.FullName</td>
+                <td>@scan.PatientName</td>
                 <td>@scan.Modality, @scan.BodyPart</td>
                 <td>@scan.Status</td>
                 <td>@scan.RequestedAt.ToString("dd MMM yyyy")</td>
                 <td><a asp-action="Details" asp-route-id="@scan.ScanRequestId">View</a></td>
             </tr>
         }
-        @if (Model.Count == 0)
+        @if (Model.Items.Count == 0)
         {
             <tr><td colspan="5" class="text-muted">No scan requests match this filter.</td></tr>
         }
         </tbody>
     </table>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mt-3">
+    <span class="text-muted">
+        @if (Model.TotalPages > 0)
+        {
+            <text>Page @Model.Page of @Model.TotalPages (@Model.TotalCount scans)</text>
+        }
+        else
+        {
+            <text>No scans to display</text>
+        }
+    </span>
+    <div class="d-flex gap-2">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-sm btn-ris-outline"
+               asp-action="Index"
+               asp-route-status="@Model.Status"
+               asp-route-patientId="@Model.PatientId"
+               asp-route-page="@(Model.Page - 1)">Previous</a>
+        }
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a class="btn btn-sm btn-ris-outline"
+               asp-action="Index"
+               asp-route-status="@Model.Status"
+               asp-route-patientId="@Model.PatientId"
+               asp-route-page="@(Model.Page + 1)">Next</a>
+        }
+    </div>
 </div>
