@@ -325,15 +325,31 @@
                 </p>
 
                 <div class="d-flex flex-wrap gap-2 mt-4">
+<<<<<<< Updated upstream
 
                     <a asp-controller="Contact"
                        asp-action="Index"
                        class="rd-btn-primary">
                         Contact Us
                     </a>
+=======
+<<<<<<< Updated upstream
+                    @if (User.Identity?.IsAuthenticated == true)
+=======
+
+                    @if (!User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Contact"
+                           asp-action="Index"
+                           class="rd-btn-primary">
+                            Contact Us
+                        </a>
+                    }
+>>>>>>> Stashed changes
 
                     @if (User.Identity?.IsAuthenticated == true
                         && !User.IsInRole("Patient"))
+>>>>>>> Stashed changes
                     {
                         <a asp-controller="Patients"
                            asp-action="Index"
@@ -341,7 +357,7 @@
                             Patient Records
                         </a>
                     }
-                    else if (User.Identity?.IsAuthenticated != true)
+                    else
                     {
                         <a asp-controller="Account"
                            asp-action="Login"
@@ -368,6 +384,7 @@
 
     </section>
 
+<<<<<<< Updated upstream
 
     <!-- RADIOLOGY WORKFLOW -->
     <section class="rd-section">
@@ -376,6 +393,15 @@
 
             <div class="rd-eyebrow">
                 Our Workflow
+=======
+<<<<<<< Updated upstream
+    <section class="rd-sec">
+        <div class="rd-sec-head"><h2>What staff can do today</h2></div>
+        <dl class="rd-def mb-0">
+            <div>
+                <dt>Register patients</dt>
+                <dd>Enter name, date of birth, contact details and a photograph, with clear messages when something is missing.</dd>
+>>>>>>> Stashed changes
             </div>
 
             <h2>From patient registration to reporting</h2>
@@ -437,6 +463,7 @@
         </div>
 
     </section>
+=======
 
 
     <!-- DEPARTMENT SERVICES -->
@@ -511,11 +538,17 @@
                 </p>
             </div>
 
+<<<<<<< Updated upstream
             <a asp-controller="Contact"
                asp-action="Index"
                class="rd-btn-light">
                 Contact the Department
             </a>
+=======
+        </section>
+    }
+>>>>>>> Stashed changes
+>>>>>>> Stashed changes
 
         </div>
 

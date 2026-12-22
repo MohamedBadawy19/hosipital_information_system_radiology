@@ -480,6 +480,7 @@
 </head>
 
 <body>
+<<<<<<< Updated upstream
 
     <nav class="ris-nav">
         <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
@@ -489,6 +490,29 @@
                asp-action="Index">
                 Radiology Department
             </a>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+=======
+    
+    
+<nav class="ris-nav">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
+
+        <a class="ris-brand"
+           asp-controller="Home"
+           asp-action="Index">
+            Radiology Department
+        </a>
+
+        <div class="d-flex flex-wrap align-items-center gap-3">
+
+            <a class="ris-nav-link"
+               asp-controller="Home"
+               asp-action="Index">
+                Home
+            </a>
+<<<<<<< Updated upstream
+=======
 
             <div class="d-flex flex-wrap align-items-center gap-3">
 
@@ -502,6 +526,62 @@
                 }
 
                 <a class="ris-nav-link"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    Home
+                </a>
+
+                @if (!User.IsInRole("Admin"))
+                {
+                    <a class="ris-nav-link"
+                       asp-controller="Contact"
+                       asp-action="Index">
+                        Contact Us
+                    </a>
+                }
+
+>>>>>>> Stashed changes
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @if (!User.IsInRole("Patient"))
+                    {
+                        <a class="ris-nav-link"
+                        asp-controller="Patients"
+                        asp-action="Index">
+                            Patients
+                        </a>
+
+                        <a class="ris-nav-link"
+                        asp-controller="ScanRequests"
+                        asp-action="Index">
+                            Scans
+                        </a>
+                    }
+
+            <a class="ris-nav-link"
+               asp-controller="Contact"
+               asp-action="Index">
+                Contact Us
+            </a>
+>>>>>>> Stashed changes
+
+                @if (User.IsInRole("Patient") || User.IsInRole("Doctor") || User.IsInRole("Staff") || User.IsInRole("Admin"))
+                {
+                    <a class="ris-nav-link"
+<<<<<<< Updated upstream
+                       asp-controller="Appointments"
+                       asp-action="Index">
+                        Appointments
+=======
+                       asp-controller="Patients"
+                       asp-action="Index">
+                        Patients
+>>>>>>> Stashed changes
+                    </a>
+                }
+
+                <a class="ris-nav-link"
+<<<<<<< Updated upstream
                    asp-controller="Home"
                    asp-action="Index">
                     Home
@@ -606,6 +686,75 @@
                 }
 
             </div>
+=======
+                   asp-controller="Doctor"
+                   asp-action="Index">
+                    Doctors
+                </a>
+
+
+                <a class="ris-nav-link"
+                   asp-controller="Doctor"
+                   asp-action="Index">
+                    Doctors
+                </a>
+
+                @if (User.IsInRole("Staff") || User.IsInRole("Admin"))
+                {
+                    <a class="ris-nav-link"
+                       asp-controller="Contact"
+                       asp-action="Inbox">
+                        Contact Inbox
+                    </a>
+                }
+
+                @if (User.IsInRole("Admin"))
+{
+                <a class="ris-nav-link"
+                asp-controller="Dashboard"
+                asp-action="Index">
+                    Dashboard
+                </a>
+
+                <a class="ris-nav-link"
+                asp-controller="Users"
+                asp-action="Index">
+                    Users
+                </a>
+            }
+
+                <span class="ris-user d-none d-md-inline">
+                    @User.Identity.Name
+                </span>
+
+                <form asp-controller="Account"
+                      asp-action="Logout"
+                      method="post"
+                      class="m-0">
+
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-light">
+                        Logout
+                    </button>
+
+                </form>
+            }
+            else
+            {
+                <a class="ris-nav-link"
+                   asp-controller="Account"
+                   asp-action="Register">
+                    Register
+                </a>
+
+                <a class="ris-nav-link"
+                   asp-controller="Account"
+                   asp-action="Login">
+                    Sign in
+                </a>
+            }
+
+>>>>>>> Stashed changes
         </div>
     </nav>
 
