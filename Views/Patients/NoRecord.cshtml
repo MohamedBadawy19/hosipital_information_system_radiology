@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="ris-login">
+    <div class="ris-card ris-login-card text-center">
+        <div class="ris-eyebrow">My Profile</div>
+        <h1>Almost there</h1>
+        <p>Your account isn’t linked to a patient record yet.</p>
+        <p class="mb-4">
+            Please contact hospital staff to link it. Your visits and scans
+            will appear here afterwards.
+        </p>
+
+        <div class="d-flex justify-content-center gap-2">
+            <a asp-controller="Contact" asp-action="Index" class="btn btn-ris px-4">
+                Contact Us
+            </a>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-ris-outline px-4">
+                Home
+            </a>
+        </div>
+    </div>
+</div>

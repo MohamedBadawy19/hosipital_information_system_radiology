@@ -140,7 +140,7 @@ public async Task<IActionResult> Edit(PatientFormViewModel model)
 
 [HttpGet]
 [Authorize(Roles = "Staff,Admin,Doctor")]
-public async Task<IActionResult> Profile(int id)
+public async Task<IActionResult> Profile(int id, [FromServices] AppDbContext db)
 {
     if (id <= 0)
         return BadRequest();
@@ -165,13 +165,18 @@ public async Task<IActionResult> Profile(int id)
     if (patient == null)
         return NotFound();
 
-    var model = new PatientProfileViewModel
-    {
-        Patient = patient,
-        Visits = patient.Visits
-            .OrderByDescending(v => v.VisitDate)
-            .ToList()
-    };
+var model = new PatientProfileViewModel
+{
+    Patient = patient,
+    Visits = patient.Visits
+        .OrderByDescending(v => v.VisitDate)
+        .ToList(),
+    Scans = await db.ScanRequests
+        .AsNoTracking()
+        .Where(s => s.PatientId == patient.PatientId)
+        .OrderByDescending(s => s.RequestedAt)
+        .ToListAsync()
+};
 
     return View(model);
 }
@@ -240,7 +245,7 @@ private async Task PopulateLinkingOptionsAsync(
 
 [HttpGet]
 [Authorize(Roles = "Patient")]
-public async Task<IActionResult> MyProfile()
+public async Task<IActionResult> MyProfile([FromServices] AppDbContext db)
 {
     var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -251,17 +256,21 @@ public async Task<IActionResult> MyProfile()
 
     if (patient == null)
     {
-        return NotFound(
-            "No patient record is linked to your account. Please contact hospital staff.");
+      return View("NoRecord");
     }
 
-    var model = new PatientProfileViewModel
-    {
-        Patient = patient,
-        Visits = patient.Visits
-            .OrderByDescending(v => v.VisitDate)
-            .ToList()
-    };
+var model = new PatientProfileViewModel
+{
+    Patient = patient,
+    Visits = patient.Visits
+        .OrderByDescending(v => v.VisitDate)
+        .ToList(),
+    Scans = await db.ScanRequests
+        .AsNoTracking()
+        .Where(s => s.PatientId == patient.PatientId)
+        .OrderByDescending(s => s.RequestedAt)
+        .ToListAsync()
+};
 
     return View("Profile", model);
 }

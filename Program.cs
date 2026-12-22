@@ -8,6 +8,7 @@ using HospitalSystem.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddDataProtection();
 
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -21,6 +22,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IPhotoStorageService, PhotoStorageService>();
 builder.Services.AddScoped<IVisitService, VisitService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddAppointmentServices(builder.Configuration);
 
 

@@ -115,6 +115,7 @@ public class VisitService : IVisitService
         }
 
         // A null AppointmentId is allowed for walk-in visits.
+        visit.VisitDate = DateTime.SpecifyKind(visit.VisitDate, DateTimeKind.Utc);   // add this
         _context.Visits.Add(visit);
 
         await _context.SaveChangesAsync();
@@ -187,7 +188,7 @@ public class VisitService : IVisitService
         existingVisit.DoctorId = visit.DoctorId;
         existingVisit.AppointmentId = visit.AppointmentId;
         existingVisit.VisitDate = visit.VisitDate;
-        existingVisit.VisitType = visit.VisitType;
+        existingVisit.VisitDate = DateTime.SpecifyKind(visit.VisitDate, DateTimeKind.Utc);
         existingVisit.Outcome = visit.Outcome;
         existingVisit.Notes = visit.Notes;
 

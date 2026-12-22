@@ -22,6 +22,195 @@ namespace HospitalSystem.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("HospitalSystem.Models.Appointment", b =>
+                {
+                    b.Property<int>("AppointmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("appointment_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("AppointmentId"));
+
+                    b.Property<string>("CalendarEventId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("calendar_event_id");
+
+                    b.Property<string>("CalendarSyncStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Pending")
+                        .HasColumnName("calendar_sync_status");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("DoctorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("doctor_id");
+
+                    b.Property<DateTime>("EndTime")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("end_time");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("patient_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("start_time");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("AppointmentId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("StartTime");
+
+                    b.HasIndex("DoctorId", "StartTime")
+                        .IsUnique()
+                        .HasDatabaseName("ux_appointments_doctor_start_active")
+                        .HasFilter("status = 'Booked'");
+
+                    b.HasIndex("PatientId", "StartTime")
+                        .IsUnique()
+                        .HasDatabaseName("ux_appointments_patient_start_active")
+                        .HasFilter("status = 'Booked'");
+
+                    b.ToTable("appointments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_appointments_calendar_sync_status", "calendar_sync_status IN ('Pending', 'Synced', 'Failed', 'NotConfigured')");
+
+                            t.HasCheckConstraint("ck_appointments_status", "status IN ('Booked', 'Completed', 'Cancelled')");
+
+                            t.HasCheckConstraint("ck_appointments_time_range", "end_time > start_time");
+                        });
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.ContactMessage", b =>
+                {
+                    b.Property<int>("MessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("message_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MessageId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("email");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_read");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("subject");
+
+                    b.HasKey("MessageId");
+
+                    b.ToTable("contact_messages", (string)null);
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.Doctor", b =>
+                {
+                    b.Property<int>("DoctorId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("doctor_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("DoctorId"));
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("bio");
+
+                    b.Property<string>("CalendarId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("calendar_id");
+
+                    b.Property<string>("GoogleCalendarEmail")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("google_calendar_email");
+
+                    b.Property<string>("GoogleRefreshTokenProtected")
+                        .HasColumnType("text")
+                        .HasColumnName("google_refresh_token_protected");
+
+                    b.Property<string>("Specialty")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("specialty");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("DoctorId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_doctors_user_id");
+
+                    b.ToTable("doctors", (string)null);
+                });
+
             modelBuilder.Entity("HospitalSystem.Models.Patient", b =>
                 {
                     b.Property<int>("PatientId")
@@ -71,11 +260,177 @@ namespace HospitalSystem.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
                     b.HasKey("PatientId");
 
                     b.HasIndex("CreatedBy");
 
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_patients_user_id");
+
                     b.ToTable("patients", (string)null);
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.PatientFile", b =>
+                {
+                    b.Property<int>("FileId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("file_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("FileId"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("original_name");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("patient_id");
+
+                    b.Property<int?>("ScanRequestId")
+                        .HasColumnType("integer")
+                        .HasColumnName("scan_request_id");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StoredName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("stored_name");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("uploaded_at");
+
+                    b.Property<int>("UploadedBy")
+                        .HasColumnType("integer")
+                        .HasColumnName("uploaded_by");
+
+                    b.HasKey("FileId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("ScanRequestId");
+
+                    b.HasIndex("StoredName")
+                        .IsUnique();
+
+                    b.HasIndex("UploadedBy");
+
+                    b.ToTable("patient_files", (string)null);
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.ScanRequest", b =>
+                {
+                    b.Property<int>("ScanRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("scan_request_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ScanRequestId"));
+
+                    b.Property<string>("BodyPart")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("body_part");
+
+                    b.Property<string>("ClinicalNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("clinical_notes");
+
+                    b.Property<string>("Modality")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("modality");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("patient_id");
+
+                    b.Property<DateTime?>("PerformedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("performed_at");
+
+                    b.Property<int?>("PerformedBy")
+                        .HasColumnType("integer")
+                        .HasColumnName("performed_by");
+
+                    b.Property<string>("ReportText")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
+                        .HasColumnName("report_text");
+
+                    b.Property<DateTime?>("ReportedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("reported_at");
+
+                    b.Property<int?>("ReportedByDoctorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("reported_by_doctor_id");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<int>("RequestedByDoctorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("requested_by_doctor_id");
+
+                    b.Property<DateTime?>("ScheduledFor")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("scheduled_for");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<int?>("VisitId")
+                        .HasColumnType("integer")
+                        .HasColumnName("visit_id");
+
+                    b.HasKey("ScanRequestId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("PerformedBy");
+
+                    b.HasIndex("ReportedByDoctorId");
+
+                    b.HasIndex("RequestedByDoctorId");
+
+                    b.HasIndex("VisitId");
+
+                    b.ToTable("scan_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_scan_requests_status", "status IN ('Requested','Scheduled','Performed','Reported')");
+                        });
                 });
 
             modelBuilder.Entity("HospitalSystem.Models.User", b =>
@@ -132,6 +487,92 @@ namespace HospitalSystem.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HospitalSystem.Models.Visit", b =>
+                {
+                    b.Property<int>("VisitId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("VisitId"));
+
+                    b.Property<int?>("AppointmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DoctorId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("VisitDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VisitType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("VisitId");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique();
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("PatientId");
+
+                    b.ToTable("Visits");
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.Appointment", b =>
+                {
+                    b.HasOne("HospitalSystem.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalSystem.Models.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalSystem.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.Doctor", b =>
+                {
+                    b.HasOne("HospitalSystem.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("HospitalSystem.Models.Doctor", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_doctors_users_user_id");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("HospitalSystem.Models.Patient", b =>
                 {
                     b.HasOne("HospitalSystem.Models.User", "CreatedByUser")
@@ -141,12 +582,134 @@ namespace HospitalSystem.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_patients_users_created_by");
 
+                    b.HasOne("HospitalSystem.Models.User", "UserAccount")
+                        .WithOne("PatientProfile")
+                        .HasForeignKey("HospitalSystem.Models.Patient", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_patients_users_user_id");
+
                     b.Navigation("CreatedByUser");
+
+                    b.Navigation("UserAccount");
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.PatientFile", b =>
+                {
+                    b.HasOne("HospitalSystem.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalSystem.Models.ScanRequest", "ScanRequest")
+                        .WithMany("Files")
+                        .HasForeignKey("ScanRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HospitalSystem.Models.User", "UploadedByUser")
+                        .WithMany()
+                        .HasForeignKey("UploadedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("ScanRequest");
+
+                    b.Navigation("UploadedByUser");
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.ScanRequest", b =>
+                {
+                    b.HasOne("HospitalSystem.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalSystem.Models.User", "PerformedByUser")
+                        .WithMany()
+                        .HasForeignKey("PerformedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HospitalSystem.Models.Doctor", "ReportedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("ReportedByDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HospitalSystem.Models.Doctor", "RequestedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("RequestedByDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalSystem.Models.Visit", "Visit")
+                        .WithMany()
+                        .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("PerformedByUser");
+
+                    b.Navigation("ReportedByDoctor");
+
+                    b.Navigation("RequestedByDoctor");
+
+                    b.Navigation("Visit");
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.Visit", b =>
+                {
+                    b.HasOne("HospitalSystem.Models.Appointment", "Appointment")
+                        .WithOne("Visit")
+                        .HasForeignKey("HospitalSystem.Models.Visit", "AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HospitalSystem.Models.Doctor", "Doctor")
+                        .WithMany("Visits")
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalSystem.Models.Patient", "Patient")
+                        .WithMany("Visits")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.Appointment", b =>
+                {
+                    b.Navigation("Visit");
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.Doctor", b =>
+                {
+                    b.Navigation("Visits");
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.Patient", b =>
+                {
+                    b.Navigation("Visits");
+                });
+
+            modelBuilder.Entity("HospitalSystem.Models.ScanRequest", b =>
+                {
+                    b.Navigation("Files");
                 });
 
             modelBuilder.Entity("HospitalSystem.Models.User", b =>
                 {
                     b.Navigation("CreatedPatients");
+
+                    b.Navigation("PatientProfile");
                 });
 #pragma warning restore 612, 618
         }

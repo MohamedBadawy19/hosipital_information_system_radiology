@@ -1,47 +1,115 @@
-@model IReadOnlyList<ScanRequest>
+@model ScanRequestListViewModel
 @{
     ViewData["Title"] = "Scan requests";
-    var selected = ViewBag.Status as ScanStatus?;
 }
 
 <div class="ris-page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
-    <h1>Scan requests</h1>
+    <div>
+        <div class="ris-eyebrow">Radiology Department</div>
+        <h1>Scan requests</h1>
+        <p>Review and track imaging requests for patients.</p>
+    </div>
     @if (User.IsInRole("Doctor"))
     {
-        <a class="btn btn-ris" asp-action="Create" asp-route-patientId="@ViewBag.PatientId">Request a scan</a>
+        <a class="btn btn-ris px-4" asp-action="Create" asp-route-patientId="@Model.PatientId">+ Request a scan</a>
     }
 </div>
 
 <partial name="_Messages" />
 
-<div class="d-flex flex-wrap gap-2 mb-3">
-    <a class="btn btn-sm @(selected == null ? "btn-ris" : "btn-ris-outline")"
-       asp-action="Index" asp-route-patientId="@ViewBag.PatientId">All</a>
-    @foreach (var status in Enum.GetValues<ScanStatus>())
-    {
-        <a class="btn btn-sm @(selected == status ? "btn-ris" : "btn-ris-outline")"
-           asp-action="Index" asp-route-status="@status" asp-route-patientId="@ViewBag.PatientId">@status</a>
-    }
-</div>
+<section class="ris-card">
+    <div class="ris-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h2>Requests</h2>
+            <p class="mb-0">Records are shown 25 at a time.</p>
+        </div>
+        @if (Model.TotalPages > 0)
+        {
+            <span class="badge rounded-pill text-bg-light border">@Model.TotalCount request@(Model.TotalCount == 1 ? "" : "s")</span>
+        }
+        <nav class="d-flex flex-wrap gap-2 w-100" aria-label="Filter scan requests by status">
+            <a class="btn btn-sm @(Model.Status == null ? "btn-ris" : "btn-ris-outline")"
+               asp-action="Index" asp-route-patientId="@Model.PatientId"
+               aria-current="@(Model.Status == null ? "page" : null)">All</a>
+            @foreach (var status in Enum.GetValues<ScanStatus>())
+            {
+                <a class="btn btn-sm @(Model.Status == status ? "btn-ris" : "btn-ris-outline")"
+                   asp-action="Index" asp-route-status="@status" asp-route-patientId="@Model.PatientId"
+                   aria-current="@(Model.Status == status ? "page" : null)">@status</a>
+            }
+        </nav>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-ris">
+            <thead>
+                <tr>
+                    <th scope="col">Patient</th>
+                    <th scope="col">Scan</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Requested</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var scan in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@scan.PatientName</td>
+                    <td>@scan.Modality, @scan.BodyPart</td>
+                    <td>
+                        <span class="badge rounded-pill @(scan.Status == ScanStatus.Requested ? "text-bg-secondary" : scan.Status == ScanStatus.Scheduled ? "text-bg-primary" : scan.Status == ScanStatus.Performed ? "text-bg-info" : "text-bg-success")">
+                            @scan.Status
+                        </span>
+                    </td>
+                    <td class="text-nowrap">@scan.RequestedAt.ToString("dd MMM yyyy")</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-ris-outline" asp-action="Details" asp-route-id="@scan.ScanRequestId">View</a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="5" class="p-4">
+                        <div class="text-center py-3">
+                            <h3 class="h5" style="font-family: var(--ris-serif);">No scan requests found</h3>
+                            <p class="text-secondary mb-0">No requests match the selected status.</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
 
-<div class="ris-card table-responsive">
-    <table class="table table-ris">
-        <thead><tr><th>Patient</th><th>Scan</th><th>Status</th><th>Requested</th><th></th></tr></thead>
-        <tbody>
-        @foreach (var scan in Model)
+<nav class="d-flex justify-content-between align-items-center mt-4" aria-label="Scan request pages">
+    <span class="text-muted">
+        @if (Model.TotalPages > 0)
         {
-            <tr>
-                <td>@scan.Patient?.FullName</td>
-                <td>@scan.Modality, @scan.BodyPart</td>
-                <td>@scan.Status</td>
-                <td>@scan.RequestedAt.ToString("dd MMM yyyy")</td>
-                <td><a asp-action="Details" asp-route-id="@scan.ScanRequestId">View</a></td>
-            </tr>
+            <text>Page @Model.Page of @Model.TotalPages (@Model.TotalCount scans)</text>
         }
-        @if (Model.Count == 0)
+        else
         {
-            <tr><td colspan="5" class="text-muted">No scan requests match this filter.</td></tr>
+            <text>No scans to display</text>
         }
-        </tbody>
-    </table>
-</div>
+    </span>
+    <div class="d-flex gap-2">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-sm btn-ris-outline"
+               asp-action="Index"
+               asp-route-status="@Model.Status"
+               asp-route-patientId="@Model.PatientId"
+               asp-route-page="@(Model.Page - 1)">Previous</a>
+        }
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a class="btn btn-sm btn-ris-outline"
+               asp-action="Index"
+               asp-route-status="@Model.Status"
+               asp-route-patientId="@Model.PatientId"
+               asp-route-page="@(Model.Page + 1)">Next</a>
+        }
+    </div>
+</nav>

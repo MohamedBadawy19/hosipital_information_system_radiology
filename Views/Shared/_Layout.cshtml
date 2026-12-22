@@ -1,11 +1,18 @@
+
+@{
+    Layout = null;
+}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Radiology Information System</title>
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" />
+
     <style>
         :root {
             --ris-ink: #14283d;
@@ -40,12 +47,27 @@
             text-decoration: none;
         }
 
-        .ris-brand:hover { color: #dbe7f3; }
-        .ris-nav-link { color: #c4d2df; text-decoration: none; }
-        .ris-nav-link:hover, .ris-nav-link.active { color: #fff; }
-        .ris-user { color: #c4d2df; }
+        .ris-brand:hover {
+            color: #dbe7f3;
+        }
 
-        .ris-main { min-height: calc(100vh - 68px); }
+        .ris-nav-link {
+            color: #c4d2df;
+            text-decoration: none;
+        }
+
+        .ris-nav-link:hover,
+        .ris-nav-link.active {
+            color: #fff;
+        }
+
+        .ris-user {
+            color: #c4d2df;
+        }
+
+        .ris-main {
+            min-height: calc(100vh - 68px);
+        }
 
         .ris-page-heading {
             margin-bottom: 1.75rem;
@@ -76,9 +98,148 @@
         .ris-card {
             overflow: hidden;
             border: 1px solid var(--ris-line);
-            border-radius: .55rem;
+            border-radius: .9rem;
             background: #fff;
             box-shadow: 0 8px 24px rgba(15, 36, 56, .05);
+        }
+
+        .ris-calendar {
+            margin-bottom: 2rem;
+        }
+
+        .ris-calendar-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--ris-line);
+        }
+
+        .ris-calendar-toolbar h2 {
+            margin: 0;
+            color: var(--ris-ink);
+            font-family: var(--ris-serif);
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .ris-calendar-weekdays,
+        .ris-calendar-week {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+        }
+
+        .ris-calendar-weekday {
+            padding: .7rem .45rem;
+            border-bottom: 1px solid var(--ris-line);
+            color: var(--ris-muted);
+            font-size: .75rem;
+            font-weight: 600;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .ris-calendar-day {
+            min-width: 0;
+            min-height: 8rem;
+            padding: .45rem;
+            border-right: 1px solid #edf1f5;
+            border-bottom: 1px solid #edf1f5;
+        }
+
+        .ris-calendar-week .ris-calendar-day:last-child {
+            border-right: 0;
+        }
+
+        .ris-calendar-day.is-outside {
+            background: #f8fafc;
+            color: #9aa7b4;
+        }
+
+        .ris-calendar-date {
+            display: inline-flex;
+            width: 2rem;
+            height: 2rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: .85rem;
+            font-weight: 500;
+        }
+
+        .ris-calendar-day.is-today .ris-calendar-date {
+            background: var(--ris-brand);
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .ris-calendar-events {
+            display: grid;
+            gap: .3rem;
+            margin-top: .35rem;
+        }
+
+        .ris-calendar-event {
+            overflow: hidden;
+            padding: .28rem .4rem;
+            border-left: 3px solid var(--ris-brand);
+            border-radius: .2rem;
+            background: #eaf2f9;
+            color: var(--ris-ink);
+            font-size: .75rem;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+
+        .ris-calendar-event.is-completed {
+            border-left-color: #32815d;
+            background: #eaf5ef;
+        }
+
+        @@media (max-width: 767.98px) {
+            .ris-calendar-day {
+                min-height: 6rem;
+                padding: .25rem;
+            }
+
+            .ris-calendar-event {
+                padding: .2rem;
+                font-size: .68rem;
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .ris-calendar-toolbar {
+                padding: .85rem;
+            }
+
+            .ris-calendar-weekday {
+                padding: .55rem .1rem;
+                font-size: .62rem;
+            }
+
+            .ris-calendar-day {
+                min-height: 4.75rem;
+            }
+
+            .ris-calendar-date {
+                width: 1.6rem;
+                height: 1.6rem;
+                font-size: .75rem;
+            }
+
+            .ris-calendar-events {
+                gap: .15rem;
+                margin-top: .15rem;
+            }
+
+            .ris-calendar-event {
+                max-height: 2.4rem;
+                font-size: .6rem;
+                line-height: 1.2;
+            }
         }
 
         .ris-card-header {
@@ -87,7 +248,8 @@
             background: #fff;
         }
 
-        .ris-card-header h2, .ris-card-header h3 {
+        .ris-card-header h2,
+        .ris-card-header h3 {
             margin: 0;
             color: var(--ris-ink);
             font-family: var(--ris-serif);
@@ -102,13 +264,14 @@
 
         .btn-ris {
             border: 1px solid var(--ris-brand);
-            border-radius: .3rem;
+            border-radius: .75rem;
             background: var(--ris-brand);
             color: #fff;
             font-weight: 500;
         }
 
-        .btn-ris:hover, .btn-ris:focus {
+        .btn-ris:hover,
+        .btn-ris:focus {
             border-color: var(--ris-brand-dark);
             background: var(--ris-brand-dark);
             color: #fff;
@@ -116,11 +279,12 @@
 
         .btn-ris-outline {
             border: 1px solid #aebbc8;
-            border-radius: .3rem;
+            border-radius: .75rem;
             color: var(--ris-ink);
         }
 
-        .btn-ris-outline:hover, .btn-ris-outline:focus {
+        .btn-ris-outline:hover,
+        .btn-ris-outline:focus {
             border-color: var(--ris-ink);
             background: #f5f8fb;
             color: var(--ris-ink);
@@ -149,26 +313,50 @@
             color: var(--ris-ink);
         }
 
-        .table-ris tbody tr:hover { background: #f8fafc; }
+        .table-ris tbody tr:hover {
+            background: #f8fafc;
+        }
 
-        .ris-form .form-label {
-            color: var(--ris-ink);
-            font-size: .92rem;
+        .btn {
+            border-radius: .75rem;
             font-weight: 500;
+            transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
         }
 
-        .ris-form .form-control {
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .form-control,
+        .form-select {
             border-color: #cfd7e0;
-            border-radius: .4rem;
-            padding: .6rem .8rem;
+            border-radius: .75rem;
         }
 
-        .ris-form .form-control:focus {
+        .form-control {
+            padding: .7rem .9rem;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
             border-color: var(--ris-brand);
             box-shadow: 0 0 0 3px rgba(15, 76, 129, .12);
         }
 
-        .ris-form .input-validation-error { border-color: #c0392b; }
+        .ris-form .form-label {
+            color: var(--ris-ink);
+            font-size: .92rem;
+            font-weight: 600;
+        }
+
+        .ris-form .form-control,
+        .ris-form .form-select {
+            border-radius: .75rem;
+        }
+
+        .ris-form .input-validation-error {
+            border-color: #c0392b;
+        }
 
         .ris-form-section {
             margin: 0 0 1rem;
@@ -189,13 +377,17 @@
 
         .ris-aside {
             padding: 1.75rem;
-            border-radius: .55rem;
+            border-radius: .9rem;
             background: var(--ris-navy);
             color: #dbe7f3;
         }
 
-        .ris-aside .ris-eyebrow { color: #7fa6cc; }
-        .ris-aside h2, .ris-aside h3 {
+        .ris-aside .ris-eyebrow {
+            color: #7fa6cc;
+        }
+
+        .ris-aside h2,
+        .ris-aside h3 {
             margin: .4rem 0 1.1rem;
             color: #fff;
             font-family: var(--ris-serif);
@@ -263,13 +455,26 @@
             font-weight: 600;
         }
 
-        .ris-login-card > p { color: var(--ris-muted); }
-        .ris-login-card .form-label { font-weight: 500; }
+        .ris-login-card > p {
+            color: var(--ris-muted);
+        }
+
+        .ris-login-card .form-label {
+            font-weight: 500;
+        }
 
         @@media (max-width: 576px) {
-            .ris-login-card { padding: 1.4rem; }
-            .ris-card-header { padding: 1rem; }
-            .ris-form-footer { padding: 1rem; }
+            .ris-login-card {
+                padding: 1.4rem;
+            }
+
+            .ris-card-header {
+                padding: 1rem;
+            }
+
+            .ris-form-footer {
+                padding: 1rem;
+            }
         }
     </style>
 </head>
@@ -295,9 +500,7 @@
                 <a class="ris-nav-link" asp-controller="Contact" asp-action="Index">Contact Us</a>
             }
 
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                @if (!User.IsInRole("Patient"))
+                @if (User.IsInRole("Patient") || User.IsInRole("Doctor") || User.IsInRole("Staff") || User.IsInRole("Admin"))
                 {
                     <a class="ris-nav-link" asp-controller="Patients" asp-action="Index">Patients</a>
                 }
@@ -336,17 +539,16 @@
                 <a class="ris-nav-link" asp-controller="Account" asp-action="Login">Sign in</a>
             }
         </div>
-    </div>
-</nav>
-
-
+    </nav>
 
     <main class="container py-4 ris-main">
         @RenderBody()
     </main>
+
     <script src="~/lib/jquery/dist/jquery.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
     @await RenderSectionAsync("Scripts", required: false)
+
 </body>
 </html>
-

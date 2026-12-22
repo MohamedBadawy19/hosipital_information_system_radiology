@@ -1,4 +1,5 @@
 using HospitalSystem.Models;
+using HospitalSystem.Models.ViewModels;
 
 namespace HospitalSystem.Services;
 
@@ -8,10 +9,16 @@ public interface IAppointmentService
     Task<IReadOnlyList<Patient>> GetPatientsForSelectionAsync(AppointmentActor who, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Doctor>> GetDoctorsForSelectionAsync(AppointmentActor who, CancellationToken cancellationToken = default);
     Task<Appointment?> FindAsync(int id, AppointmentActor who, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<TimeOnly>> GetAvailableSlotsAsync(int doctorId, DateOnly date, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AppointmentSlotOptionViewModel>> GetSlotsForDayAsync(
+        int doctorId,
+        DateOnly date,
+        CancellationToken cancellationToken = default,
+        int? patientId = null,
+        int? excludedAppointmentId = null);
     Task<AppointmentResult> BookAsync(int patientId, int doctorId, DateTime start, string reason, AppointmentActor who, CancellationToken cancellationToken = default);
     Task<AppointmentResult> RescheduleAsync(int id, int patientId, int doctorId, DateTime start, string reason, AppointmentActor who, CancellationToken cancellationToken = default);
     Task<AppointmentResult> CancelAsync(int id, AppointmentActor who, CancellationToken cancellationToken = default);
+    Task<AppointmentResult> CompleteAsync(int id, AppointmentActor who, CancellationToken cancellationToken = default);
     Task<AppointmentResult> RetrySyncAsync(int id, AppointmentActor who, CancellationToken cancellationToken = default);
 }
 

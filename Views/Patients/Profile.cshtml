@@ -23,20 +23,23 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>Patient Profile</h2>
 
-        <div>
-            <a asp-action="Edit"
-               asp-route-id="@Model.Patient.PatientId"
-               class="btn btn-outline-primary">
-                Edit Patient
-            </a>
+@if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+{
+    <div>
+        <a asp-action="Edit"
+           asp-route-id="@Model.Patient.PatientId"
+           class="btn btn-outline-primary">
+            Edit Patient
+        </a>
 
-            <a asp-controller="Visits"
-               asp-action="Create"
-               asp-route-patientId="@Model.Patient.PatientId"
-               class="btn btn-primary">
-                Add Visit
-            </a>
-        </div>
+        <a asp-controller="Visits"
+           asp-action="Create"
+           asp-route-patientId="@Model.Patient.PatientId"
+           class="btn btn-primary">
+            Add Visit
+        </a>
+    </div>
+}
     </div>
 
     <div class="card shadow-sm mb-4">
@@ -114,7 +117,10 @@
                         <th>Doctor</th>
                         <th>Visit Type</th>
                         <th>Outcome</th>
-                        <th>Actions</th>
+                        @if (!User.IsInRole("Patient"))
+{
+    <th>Actions</th>
+}
                     </tr>
                 </thead>
 
@@ -136,7 +142,8 @@
                                     ? "—"
                                     : visit.Outcome)
                             </td>
-
+@if (!User.IsInRole("Patient"))
+{
                             <td>
                                 <a asp-controller="Visits"
                                    asp-action="Edit"
@@ -159,7 +166,7 @@
                                         Delete
                                     </button>
                                 </form>
-                            </td>
+                            </td> }
                         </tr>
                     }
                 </tbody>
@@ -167,8 +174,65 @@
         </div>
     }
 
+<h3 class="mt-4 mb-3">Scans</h3>
+
+@if (!Model.Scans.Any())
+{
+    <div class="alert alert-info">No scans have been requested for this patient yet.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Requested</th>
+                    <th>Scan</th>
+                    <th>Body Part</th>
+                    <th>Status</th>
+                    <th>Report</th>
+                    @if (!User.IsInRole("Patient"))
+                    {
+                        <th>Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var scan in Model.Scans)
+                {
+                    <tr>
+                        <td>@scan.RequestedAt.ToString("dd MMM yyyy")</td>
+                        <td>@scan.Modality</td>
+                        <td>@scan.BodyPart</td>
+                        <td>@scan.Status</td>
+                        <td>
+                            @(scan.Status == HospitalSystem.Models.ScanStatus.Reported
+                                ? scan.ReportText
+                                : "—")
+                        </td>
+                        @if (!User.IsInRole("Patient"))
+                        {
+                            <td>
+                                <a asp-controller="ScanRequests"
+                                asp-action="Details"
+                                asp-route-id="@scan.ScanRequestId"
+                                class="btn btn-sm btn-outline-primary">
+                                    Open
+                                </a>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (!User.IsInRole("Patient"))
+{
     <a asp-action="Index" class="btn btn-secondary mt-3">
         Back to Patients
     </a>
+}
 
 </div>

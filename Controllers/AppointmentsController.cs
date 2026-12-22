@@ -19,13 +19,32 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
     }
 
     [HttpGet]
-    public async Task<IActionResult> AvailableSlots(int doctorId, DateOnly date, CancellationToken cancellationToken)
+    public async Task<IActionResult> AvailableSlots(
+        int doctorId,
+        DateOnly date,
+        int? patientId,
+        int? excludedAppointmentId,
+        CancellationToken cancellationToken)
     {
-        var slots = await appointments.GetAvailableSlotsAsync(doctorId, date, cancellationToken);
+        var actor = CurrentActor();
+        if (actor.Role == UserRole.Patient)
+        {
+            var ownPatient = (await appointments.GetPatientsForSelectionAsync(actor, cancellationToken)).SingleOrDefault();
+            patientId = ownPatient?.PatientId;
+        }
+        else if (actor.Role is not (UserRole.Staff or UserRole.Admin))
+            return Forbid();
+
+        var slots = await appointments.GetSlotsForDayAsync(
+            doctorId,
+            date,
+            cancellationToken,
+            patientId,
+            excludedAppointmentId);
         return Json(slots);
     }
 
-    [HttpGet]
+    [HttpGet, Authorize(Roles = "Patient,Staff,Admin")]
     public async Task<IActionResult> Create(int? patientId, int? doctorId, DateOnly? date, CancellationToken cancellationToken)
     {
         var model = new AppointmentFormViewModel
@@ -35,12 +54,33 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
             Date = date ?? DateOnly.FromDateTime(DateTime.Today.AddDays(1))
         };
 
-        return View("Form", await BuildFormAsync(model, cancellationToken));
+        model = await BuildFormAsync(model, cancellationToken);
+        if (CurrentActor().Role == UserRole.Patient && model.PatientId == 0)
+        {
+            TempData["Error"] = "No single patient record matches your login email. Contact hospital staff to confirm which record belongs to you.";
+            return RedirectToAction("MyProfile", "Patients");
+        }
+
+        return View("Form", model);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Patient,Staff,Admin")]
     public async Task<IActionResult> Create(AppointmentFormViewModel model, CancellationToken cancellationToken)
     {
+        var actor = CurrentActor();
+        if (actor.Role == UserRole.Patient)
+        {
+            var ownPatient = (await appointments.GetPatientsForSelectionAsync(actor, cancellationToken)).SingleOrDefault();
+            if (ownPatient is null)
+            {
+                TempData["Error"] = "No single patient record matches your login email. Contact hospital staff to confirm which record belongs to you.";
+                return RedirectToAction("MyProfile", "Patients");
+            }
+
+            model.PatientId = ownPatient.PatientId;
+            ModelState.Remove(nameof(model.PatientId));
+        }
+
         if (!ModelState.IsValid)
             return View("Form", await BuildFormAsync(model, cancellationToken));
 
@@ -120,6 +160,17 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Doctor")]
+    public async Task<IActionResult> Complete(int id, CancellationToken cancellationToken)
+    {
+        var result = await appointments.CompleteAsync(id, CurrentActor(), cancellationToken);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+            ? "Appointment marked as completed."
+            : result.Error;
+
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> RetrySync(int id, CancellationToken cancellationToken)
     {
@@ -137,6 +188,8 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
     {
         var actor = CurrentActor();
         var patients = await appointments.GetPatientsForSelectionAsync(actor, cancellationToken);
+        if (actor.Role == UserRole.Patient && patients.Count == 1)
+            model.PatientId = patients[0].PatientId;
         model.Patients = patients
             .Select(patient => new SelectListItem(patient.FullName, patient.PatientId.ToString()))
             .ToList();
@@ -150,9 +203,20 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
 
         if (model.DoctorId > 0)
         {
-            var slots = await appointments.GetAvailableSlotsAsync(model.DoctorId, model.Date, cancellationToken);
+            var slots = await appointments.GetSlotsForDayAsync(
+                model.DoctorId,
+                model.Date,
+                cancellationToken,
+                model.PatientId > 0 ? model.PatientId : null,
+                model.AppointmentId > 0 ? model.AppointmentId : null);
             model.Slots = slots
-                .Select(slot => new SelectListItem(slot.ToString("HH:mm"), slot.ToString("HH:mm:ss")))
+                .Select(slot => new SelectListItem(
+                    $"{slot.StartTime:HH:mm} — {slot.Status}",
+                    slot.StartTime.ToString("HH:mm:ss"),
+                    slot.StartTime == model.StartTime)
+                {
+                    Disabled = !slot.IsAvailable
+                })
                 .ToList();
         }
 

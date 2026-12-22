@@ -10,17 +10,61 @@ public class ScanRequestService(AppDbContext db, IDoctorService doctors, IAuditS
     : IScanRequestService
 {
     private const string Entity = "scan_request";
+    private const int PageSize = 25;
 
-    public async Task<IReadOnlyList<ScanRequest>> GetAllAsync(ScanStatus? status = null, int? patientId = null)
+    public async Task<ScanRequestListViewModel> GetAllAsync(
+        ScanStatus? status = null, int? patientId = null, int page = 1)
     {
-        var query = db.ScanRequests.AsNoTracking().Include(s => s.Patient).AsQueryable();
+        var query = db.ScanRequests.AsNoTracking().AsQueryable();
 
         if (status.HasValue)
             query = query.Where(s => s.Status == status.Value);
         if (patientId.HasValue)
             query = query.Where(s => s.PatientId == patientId.Value);
 
-        return await query.OrderByDescending(s => s.RequestedAt).ToListAsync();
+        var totalCount = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling(totalCount / (double)PageSize);
+        page = totalPages == 0 ? 1 : Math.Clamp(page, 1, totalPages);
+
+        var items = await query
+            .OrderByDescending(s => s.RequestedAt)
+            .ThenByDescending(s => s.ScanRequestId)
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
+            .Select(s => new ScanRequestListItemViewModel
+            {
+                ScanRequestId = s.ScanRequestId,
+                PatientName = s.Patient == null ? null : s.Patient.FullName,
+                Modality = s.Modality,
+                BodyPart = s.BodyPart,
+                Status = s.Status,
+                RequestedAt = s.RequestedAt
+            })
+            .ToListAsync();
+
+        return new ScanRequestListViewModel
+        {
+            Items = items,
+            Status = status,
+            PatientId = patientId,
+            Page = page,
+            PageSize = PageSize,
+            TotalCount = totalCount
+        };
+
+        /*
+         * Previous version: loaded every matching row and the full Patient entity,
+         * then returned the unbounded result set to the view.
+         *
+         * var query = db.ScanRequests.AsNoTracking().Include(s => s.Patient).AsQueryable();
+         *
+         * if (status.HasValue)
+         *     query = query.Where(s => s.Status == status.Value);
+         * if (patientId.HasValue)
+         *     query = query.Where(s => s.PatientId == patientId.Value);
+         *
+         * return await query.OrderByDescending(s => s.RequestedAt).ToListAsync();
+         */
     }
 
     public async Task<ScanRequest?> GetByIdAsync(int id) =>
@@ -32,19 +76,47 @@ public class ScanRequestService(AppDbContext db, IDoctorService doctors, IAuditS
 
     public async Task PopulateListsAsync(ScanRequestFormViewModel model)
     {
-        var patients = await db.Patients.AsNoTracking().OrderBy(p => p.FullName).ToListAsync();
+        var patients = await db.Patients.AsNoTracking()
+            .OrderBy(p => p.FullName)
+            .Select(p => new { p.PatientId, p.FullName })
+            .ToListAsync();
         model.Patients = patients
             .Select(p => new SelectListItem($"{p.FullName} (#{p.PatientId})", p.PatientId.ToString()))
             .ToList();
 
         var visits = await db.Visits.AsNoTracking()
-            .Include(v => v.Patient)
             .OrderByDescending(v => v.VisitDate)
+            .Select(v => new
+            {
+                v.VisitId,
+                PatientName = v.Patient == null ? null : v.Patient.FullName,
+                v.VisitType,
+                v.VisitDate
+            })
             .ToListAsync();
         model.Visits = visits
             .Select(v => new SelectListItem(
-                $"{v.Patient?.FullName}: {v.VisitType}, {v.VisitDate:dd MMM yyyy}", v.VisitId.ToString()))
+                $"{v.PatientName}: {v.VisitType}, {v.VisitDate:dd MMM yyyy}", v.VisitId.ToString()))
             .ToList();
+
+        /*
+         * Previous version: loaded full Patient and Visit entities before creating
+         * dropdown options. The projections above fetch only fields used by the form.
+         *
+         * var patients = await db.Patients.AsNoTracking().OrderBy(p => p.FullName).ToListAsync();
+         * model.Patients = patients
+         *     .Select(p => new SelectListItem($"{p.FullName} (#{p.PatientId})", p.PatientId.ToString()))
+         *     .ToList();
+         *
+         * var visits = await db.Visits.AsNoTracking()
+         *     .Include(v => v.Patient)
+         *     .OrderByDescending(v => v.VisitDate)
+         *     .ToListAsync();
+         * model.Visits = visits
+         *     .Select(v => new SelectListItem(
+         *         $"{v.Patient?.FullName}: {v.VisitType}, {v.VisitDate:dd MMM yyyy}", v.VisitId.ToString()))
+         *     .ToList();
+         */
     }
 
     public async Task<(int Id, string? Error)> CreateAsync(ScanRequestFormViewModel model, int userId)
