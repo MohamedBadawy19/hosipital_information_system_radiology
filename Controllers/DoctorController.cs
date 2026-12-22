@@ -24,22 +24,10 @@ public class DoctorController : Controller
 
     // GET: /Doctor
     [HttpGet]
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, int page = 1, int pageSize = 10)
     {
-        var doctors = await _doctorService.GetAllAsync(search);
-
-        var viewModels = doctors.Select(doctor =>
-            new DoctorProfileViewModel
-            {
-                DoctorId = doctor.DoctorId,
-                FullName = doctor.User.FullName,
-                Email = doctor.User.Email,
-                Specialty = doctor.Specialty,
-                Bio = doctor.Bio
-            }).ToList();
-
-        ViewBag.Search = search;
-        return View(viewModels);
+        var model = await _doctorService.GetAllAsync(search, page, pageSize);
+        return View(model);
     }
 
     // GET: /Doctor/Details/5

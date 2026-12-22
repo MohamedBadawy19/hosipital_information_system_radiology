@@ -1,5 +1,6 @@
 
 using HospitalSystem.Models;
+using HospitalSystem.Models.ViewModels;
 
 namespace HospitalSystem.Services;
 
@@ -9,7 +10,7 @@ public interface IContactMessageService
     Task CreateAsync(ContactMessage message);
 
     // Retrieve all messages
-    Task<IReadOnlyList<ContactMessage>> GetAllAsync();
+    Task<ContactInboxViewModel> GetAllAsync(int page = 1, int pageSize = 10);
 
     // Retrieve a specific message
     Task<ContactMessage?> GetByIdAsync(int messageId);

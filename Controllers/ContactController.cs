@@ -56,9 +56,9 @@ public class ContactController : Controller
     // Only staff and administrators can access the inbox.
     [HttpGet]
     [Authorize(Roles = "Staff,Admin")]
-    public async Task<IActionResult> Inbox()
+    public async Task<IActionResult> Inbox(int page = 1, int pageSize = 10)
     {
-        var messages = await _contactService.GetAllAsync();
+        var messages = await _contactService.GetAllAsync(page, pageSize);
 
         return View(messages);
     }

@@ -1,6 +1,7 @@
 
 using HospitalSystem.Data;
 using HospitalSystem.Models;
+using HospitalSystem.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalSystem.Services;
@@ -15,8 +16,15 @@ public class DoctorService : IDoctorService
     }
 
     // Retrieve all doctors with their associated User information
-    public async Task<IReadOnlyList<Doctor>> GetAllAsync(string? search = null)
+    public async Task<DoctorListViewModel> GetAllAsync(
+        string? search = null,
+        int page = 1,
+        int pageSize = 10)
     {
+        var allowedPageSizes = new[] { 10, 25, 50, 100 };
+        if (!allowedPageSizes.Contains(pageSize))
+            pageSize = 10;
+
         var query = _context.Doctors
             .AsNoTracking()
             .Include(d => d.User)
@@ -31,9 +39,33 @@ public class DoctorService : IDoctorService
                 || d.Specialty.ToLower().Contains(term));
         }
 
-        return await query
+        var totalCount = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        page = Math.Max(1, Math.Min(page, Math.Max(totalPages, 1)));
+
+        var doctors = await query
             .OrderBy(d => d.User.FullName)
+            .ThenBy(d => d.DoctorId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(doctor => new DoctorProfileViewModel
+            {
+                DoctorId = doctor.DoctorId,
+                FullName = doctor.User.FullName,
+                Email = doctor.User.Email,
+                Specialty = doctor.Specialty,
+                Bio = doctor.Bio
+            })
             .ToListAsync();
+
+        return new DoctorListViewModel
+        {
+            Doctors = doctors,
+            Search = search,
+            CurrentPage = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        };
     }
 
     // Retrieve a doctor by DoctorId

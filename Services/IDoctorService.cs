@@ -1,11 +1,15 @@
 
 using HospitalSystem.Models;
+using HospitalSystem.ViewModels;
 
 namespace HospitalSystem.Services;
 
 public interface IDoctorService
 {
-    Task<IReadOnlyList<Doctor>> GetAllAsync(string? search = null);
+    Task<DoctorListViewModel> GetAllAsync(
+        string? search = null,
+        int page = 1,
+        int pageSize = 10);
 
     Task<Doctor?> GetByIdAsync(int doctorId);
 

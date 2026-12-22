@@ -1,6 +1,7 @@
 
 using HospitalSystem.Data;
 using HospitalSystem.Models;
+using HospitalSystem.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalSystem.Services;
@@ -30,12 +31,33 @@ public class ContactMessageService : IContactMessageService
     }
 
     // Retrieve all messages, newest first
-    public async Task<IReadOnlyList<ContactMessage>> GetAllAsync()
+    public async Task<ContactInboxViewModel> GetAllAsync(int page = 1, int pageSize = 10)
     {
-        return await _context.ContactMessages
-            .AsNoTracking()
+        var allowedPageSizes = new[] { 10, 25, 50, 100 };
+        if (!allowedPageSizes.Contains(pageSize))
+            pageSize = 10;
+
+        var query = _context.ContactMessages.AsNoTracking();
+        var totalCount = await query.CountAsync();
+        var unreadCount = await query.CountAsync(message => !message.IsRead);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        page = Math.Max(1, Math.Min(page, Math.Max(totalPages, 1)));
+
+        var messages = await query
             .OrderByDescending(m => m.CreatedAt)
+            .ThenByDescending(m => m.MessageId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
+
+        return new ContactInboxViewModel
+        {
+            Messages = messages,
+            CurrentPage = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            UnreadCount = unreadCount
+        };
     }
 
     // Retrieve a message by its ID
