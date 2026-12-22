@@ -1,5 +1,6 @@
 using HospitalSystem.Data;
 using HospitalSystem.Models;
+using HospitalSystem.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -19,6 +20,9 @@ public sealed class AppointmentService(
         AppointmentActor actor,
         CancellationToken cancellationToken = default)
     {
+        if (actor.Role == UserRole.Patient)
+            await ResolvePatientForAccountAsync(actor, cancellationToken);
+
         var query = db.Appointments
             .AsNoTracking()
             .Include(appointment => appointment.Patient)
@@ -28,7 +32,7 @@ public sealed class AppointmentService(
 
         query = actor.Role switch
         {
-            UserRole.Patient => query.Where(appointment => appointment.Patient.Email == actor.Email),
+            UserRole.Patient => query.Where(appointment => appointment.Patient.UserId == actor.UserId),
             UserRole.Doctor => query.Where(appointment => appointment.Doctor.UserId == actor.UserId),
             UserRole.Staff or UserRole.Admin => query,
             _ => query.Where(_ => false)
@@ -44,11 +48,16 @@ public sealed class AppointmentService(
         AppointmentActor actor,
         CancellationToken cancellationToken = default)
     {
+        if (actor.Role == UserRole.Patient)
+        {
+            var ownPatient = await ResolvePatientForAccountAsync(actor, cancellationToken);
+            return ownPatient is null ? [] : [ownPatient];
+        }
+
         var query = db.Patients.AsNoTracking().AsQueryable();
 
         query = actor.Role switch
         {
-            UserRole.Patient => query.Where(patient => patient.Email == actor.Email),
             UserRole.Staff or UserRole.Admin => query,
             _ => query.Where(_ => false)
         };
@@ -78,6 +87,9 @@ public sealed class AppointmentService(
         AppointmentActor actor,
         CancellationToken cancellationToken = default)
     {
+        if (actor.Role == UserRole.Patient)
+            await ResolvePatientForAccountAsync(actor, cancellationToken);
+
         var appointment = await db.Appointments
             .Include(item => item.Patient)
             .Include(item => item.Doctor)
@@ -87,11 +99,12 @@ public sealed class AppointmentService(
         return appointment is not null && CanAccess(appointment, actor) ? appointment : null;
     }
 
-    public async Task<IReadOnlyList<TimeOnly>> GetAvailableSlotsAsync(
+    public async Task<IReadOnlyList<AppointmentSlotOptionViewModel>> GetSlotsForDayAsync(
         int doctorId,
         DateOnly date,
         CancellationToken cancellationToken = default,
-        int? patientId = null)
+        int? patientId = null,
+        int? excludedAppointmentId = null)
     {
         if (CloseHour <= OpenHour || date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             return [];
@@ -103,27 +116,33 @@ public sealed class AppointmentService(
             return [];
 
         var dayStart = date.ToDateTime(TimeOnly.MinValue);
-        var occupiedStarts = await db.Appointments
+        var occupiedSlots = await db.Appointments
             .Where(appointment => (appointment.DoctorId == doctorId
                 || (patientId.HasValue && appointment.PatientId == patientId.Value))
                 && appointment.Status == AppointmentStatus.Booked
+                && (!excludedAppointmentId.HasValue || appointment.AppointmentId != excludedAppointmentId.Value)
                 && appointment.StartTime >= dayStart
                 && appointment.StartTime < dayStart.AddDays(1))
-            .Select(appointment => appointment.StartTime)
+            .Select(appointment => new OccupiedAppointmentSlot(appointment.StartTime, appointment.EndTime))
             .ToListAsync(cancellationToken);
 
-        var slots = new List<TimeOnly>();
+        var slots = new List<AppointmentSlotOptionViewModel>();
         var now = DateTime.Now;
         for (var minute = OpenHour * 60; minute + SlotMinutes <= CloseHour * 60; minute += SlotMinutes)
         {
             var slot = new TimeOnly(minute / 60, minute % 60);
             var start = date.ToDateTime(slot);
-            if (start > now && occupiedStarts.All(occupied => occupied != start))
-                slots.Add(slot);
+            var end = start.AddMinutes(SlotMinutes);
+            var isReserved = occupiedSlots.Any(occupied => occupied.StartTime < end && occupied.EndTime > start);
+            var isPast = start <= now;
+            var status = isPast ? "Past" : isReserved ? "Reserved" : "Available";
+            slots.Add(new AppointmentSlotOptionViewModel(slot, !isPast && !isReserved, status));
         }
 
         return slots;
     }
+
+    private sealed record OccupiedAppointmentSlot(DateTime StartTime, DateTime EndTime);
 
     public async Task<AppointmentResult> BookAsync(
         int patientId,
@@ -302,7 +321,7 @@ public sealed class AppointmentService(
         if (doctor is null)
             return "The selected doctor is unavailable.";
 
-        if (actor.Role == UserRole.Patient && patient.Email != actor.Email)
+        if (actor.Role == UserRole.Patient && patient.UserId != actor.UserId)
             return "Patients can only book appointments for themselves.";
         if (actor.Role is not (UserRole.Patient or UserRole.Staff or UserRole.Admin))
             return "You are not allowed to book appointments.";
@@ -325,9 +344,55 @@ public sealed class AppointmentService(
     {
         UserRole.Admin or UserRole.Staff => true,
         UserRole.Doctor => appointment.Doctor.UserId == actor.UserId,
-        UserRole.Patient => appointment.Patient.Email == actor.Email,
+        UserRole.Patient => appointment.Patient.UserId == actor.UserId,
         _ => false
     };
+
+    private async Task<Patient?> ResolvePatientForAccountAsync(
+        AppointmentActor actor,
+        CancellationToken cancellationToken)
+    {
+        var linkedPatient = await db.Patients.SingleOrDefaultAsync(
+            patient => patient.UserId == actor.UserId,
+            cancellationToken);
+        if (linkedPatient is not null)
+            return linkedPatient;
+
+        var email = actor.Email.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(email))
+            return null;
+
+        // Link only when this email identifies exactly one unlinked patient record.
+        // Ambiguous matches remain for staff to resolve through Patients > Link Account.
+        var matches = await db.Patients
+            .Where(patient => patient.UserId == null
+                && patient.Email != null
+                && patient.Email.ToLower() == email)
+            .Take(2)
+            .ToListAsync(cancellationToken);
+        if (matches.Count != 1)
+            return null;
+
+        var patientToLink = matches[0];
+        patientToLink.UserId = actor.UserId;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return patientToLink;
+        }
+        catch (DbUpdateException exception) when (IsPatientAccountLinkConflict(exception))
+        {
+            db.Entry(patientToLink).State = EntityState.Detached;
+            return await db.Patients.SingleOrDefaultAsync(
+                patient => patient.UserId == actor.UserId,
+                cancellationToken);
+        }
+    }
+
+    private static bool IsPatientAccountLinkConflict(DbUpdateException exception) =>
+        exception.InnerException is PostgresException postgresException
+        && postgresException.SqlState == PostgresErrorCodes.UniqueViolation
+        && postgresException.ConstraintName == "ux_patients_user_id";
 
     private async Task<bool> SaveWithoutSlotConflictAsync(CancellationToken cancellationToken)
     {
