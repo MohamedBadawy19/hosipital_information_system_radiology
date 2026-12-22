@@ -1,5 +1,3 @@
-using HospitalSystem.Models;
-
 namespace HospitalSystem.ViewModels;
 
 public class DoctorProfileViewModel
@@ -13,6 +11,4 @@ public class DoctorProfileViewModel
     public string Specialty { get; set; } = string.Empty;
 
     public string? Bio { get; set; }
-
-    public IReadOnlyList<Appointment> Appointments { get; set; } = [];
 }

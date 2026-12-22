@@ -325,22 +325,15 @@
                 </p>
 
                 <div class="d-flex flex-wrap gap-2 mt-4">
-                    @if (!User.IsInRole("Admin"))
-                    {
-                        <a asp-controller="Contact"
-                           asp-action="Index"
-                           class="rd-btn-primary">
-                            Contact Us
-                        </a>
-                    }
-<<<<<<< HEAD
->>>>>>> Stashed changes
-=======
->>>>>>> 15b00432e4931baf50df3dc7aa3a3be55cbd61e3
+
+                    <a asp-controller="Contact"
+                       asp-action="Index"
+                       class="rd-btn-primary">
+                        Contact Us
+                    </a>
 
                     @if (User.Identity?.IsAuthenticated == true
                         && !User.IsInRole("Patient"))
->>>>>>> Stashed changes
                     {
                         <a asp-controller="Patients"
                            asp-action="Index"
@@ -348,7 +341,7 @@
                             Patient Records
                         </a>
                     }
-                    else
+                    else if (User.Identity?.IsAuthenticated != true)
                     {
                         <a asp-controller="Account"
                            asp-action="Login"
@@ -375,6 +368,14 @@
 
     </section>
 
+
+    <!-- RADIOLOGY WORKFLOW -->
+    <section class="rd-section">
+
+        <div class="rd-section-heading">
+
+            <div class="rd-eyebrow">
+                Our Workflow
             </div>
 
             <h2>From patient registration to reporting</h2>
@@ -436,7 +437,6 @@
         </div>
 
     </section>
-=======
 
 
     <!-- DEPARTMENT SERVICES -->
@@ -496,105 +496,27 @@
 
     </section>
 
-    <!-- DEPARTMENT SERVICES -->
+
+    <!-- CONTACT SECTION -->
     <section class="rd-section">
 
-        <div class="rd-section-heading">
+        <div class="rd-contact">
 
-            <div class="rd-eyebrow">
-                Department Services
-            </div>
-
-    <!-- RADIOLOGY WORKFLOW -->
-    <section class="rd-section">
-
-        <div class="rd-section-heading">
-
-            <div class="rd-eyebrow">
-                Our Workflow
->>>>>>> Stashed changes
-=======
-            <h2>Organized information at every stage</h2>
->>>>>>> 15b00432e4931baf50df3dc7aa3a3be55cbd61e3
-
-            <p>
-                The system supports the management of essential
-                radiology department information and activities.
-            </p>
-
-        </div>
-
-        <div class="rd-services">
-
-            <div class="rd-service">
-
-                <h3>Patient Profiles</h3>
+            <div>
+                <h2>Have an inquiry or request?</h2>
 
                 <p>
-                    Maintain patient details, photographs and
-                    a dated history of visits, procedures and notes.
+                    Get in touch with the Radiology Department
+                    through our contact form.
                 </p>
-
             </div>
 
-            <div class="rd-service">
+            <a asp-controller="Contact"
+               asp-action="Index"
+               class="rd-btn-light">
+                Contact the Department
+            </a>
 
-                <h3>Imaging Coordination</h3>
-
-                <p>
-                    Organize scan requests, appointment information
-                    and examination progress within the department.
-                </p>
-
-            </div>
-
-            <div class="rd-service">
-
-                <h3>Reports and Records</h3>
-
-                <p>
-                    Keep examination reports and associated
-                    department files linked to the relevant patient records.
-                </p>
-
-            </div>
-
-        </div>
-
-    </section>
-
-
-    @if (!User.IsInRole("Admin"))
-    {
-        <!-- CONTACT SECTION -->
-        <section class="rd-section">
-
-            <div class="rd-contact">
-
-                <div>
-                    <h2>Have an inquiry or request?</h2>
-
-                    <p>
-                        Get in touch with the Radiology Department
-                        through our contact form.
-                    </p>
-                </div>
-
-                <a asp-controller="Contact"
-                   asp-action="Index"
-                   class="rd-btn-light">
-                    Contact the Department
-                </a>
-
-            </div>
-
-        </section>
-    }
-
-    <div class="rd-band">
-        <div>
-            <h3>@(User.Identity?.IsAuthenticated == true ? "Continue where you left off" : "Sign in to open the register")</h3>
-            <p>Patient information is confidential and restricted to authorised radiology staff.</p>
         </div>
 
     </section>

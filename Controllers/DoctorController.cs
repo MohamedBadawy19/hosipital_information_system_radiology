@@ -12,12 +12,10 @@ namespace HospitalSystem.Controllers;
 public class DoctorController : Controller
 {
     private readonly IDoctorService _doctorService;
-    private readonly IAppointmentService _appointmentService;
 
-    public DoctorController(IDoctorService doctorService, IAppointmentService appointmentService)
+    public DoctorController(IDoctorService doctorService)
     {
         _doctorService = doctorService;
-        _appointmentService = appointmentService;
     }
 
     // GET: /Doctor
@@ -41,7 +39,7 @@ public class DoctorController : Controller
 
     // GET: /Doctor/Details/5
     [HttpGet]
-    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Details(int id)
     {
         var doctor = await _doctorService.GetByIdAsync(id);
 
@@ -59,20 +57,10 @@ public class DoctorController : Controller
 
         ViewBag.CanEditProfile = CanEditDoctor(doctor);
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var hasSignedInUserId = int.TryParse(currentUserId, out var signedInUserId);
-        var canManageOwnCalendar = User.IsInRole(UserRole.Doctor.ToString())
-            && hasSignedInUserId
+        ViewBag.CanManageOwnCalendar = User.IsInRole(UserRole.Doctor.ToString())
+            && int.TryParse(currentUserId, out var signedInUserId)
             && doctor.UserId == signedInUserId;
-        ViewBag.CanViewOwnAppointments = canManageOwnCalendar;
-        if (canManageOwnCalendar)
-        {
-            viewModel.Appointments = await _appointmentService.GetListAsync(
-                new AppointmentActor(
-                    signedInUserId,
-                    UserRole.Doctor,
-                    User.FindFirstValue(ClaimTypes.Email) ?? string.Empty),
-                cancellationToken);
-        }
+        ViewBag.GoogleCalendarEmail = doctor.GoogleCalendarEmail;
 
         return View(viewModel);
     }
