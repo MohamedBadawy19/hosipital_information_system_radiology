@@ -1,0 +1,57 @@
+@model VisitFormViewModel
+@{
+    var fixedPeople = Model.VisitId != 0 || Model.AppointmentId.HasValue;
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<input type="hidden" asp-for="VisitId" />
+<input type="hidden" asp-for="AppointmentId" />
+
+@if (fixedPeople)
+{
+    <input type="hidden" asp-for="PatientId" />
+    <input type="hidden" asp-for="DoctorId" />
+    <p><strong>Patient:</strong> @Model.PatientName</p>
+    <p><strong>Doctor:</strong> @Model.DoctorName</p>
+    <p class="text-muted">
+        @(Model.AppointmentId.HasValue ? $"From appointment #{Model.AppointmentId}" : "Walk-in visit")
+    </p>
+}
+else
+{
+    <div class="mb-3">
+        <label asp-for="PatientId" class="form-label">Patient</label>
+        <select asp-for="PatientId" asp-items="Model.Patients" class="form-select">
+            <option value="0">Select a patient</option>
+        </select>
+    </div>
+    @if (!User.IsInRole("Doctor"))
+    {
+        <div class="mb-3">
+            <label asp-for="DoctorId" class="form-label">Doctor</label>
+            <select asp-for="DoctorId" asp-items="Model.Doctors" class="form-select">
+                <option value="0">Select a doctor</option>
+            </select>
+        </div>
+    }
+}
+
+<div class="mb-3">
+    <label asp-for="VisitDate" class="form-label">Visit date and time</label>
+    <input asp-for="VisitDate" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+    <span asp-validation-for="VisitDate" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="VisitType" class="form-label">Visit type</label>
+    <input asp-for="VisitType" class="form-control" placeholder="e.g. Consultation, Follow-up" />
+    <span asp-validation-for="VisitType" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Outcome" class="form-label">Outcome</label>
+    <textarea asp-for="Outcome" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Outcome" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Notes" class="form-label">Notes</label>
+    <textarea asp-for="Notes" class="form-control" rows="4"></textarea>
+</div>

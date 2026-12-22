@@ -28,6 +28,7 @@ public sealed class AppointmentService(
             .Include(appointment => appointment.Patient)
             .Include(appointment => appointment.Doctor)
                 .ThenInclude(doctor => doctor.User)
+            .Include(appointment => appointment.Visit)
             .AsQueryable();
 
         query = actor.Role switch
@@ -256,33 +257,6 @@ public sealed class AppointmentService(
         return AppointmentResult.Success(appointment);
     }
 
-    public async Task<AppointmentResult> CompleteAsync(
-        int id,
-        AppointmentActor actor,
-        CancellationToken cancellationToken = default)
-    {
-        if (actor.Role is not (UserRole.Admin or UserRole.Doctor))
-            return AppointmentResult.Failure("Only an administrator or doctor can complete an appointment.");
-
-        var appointment = await db.Appointments
-            .Include(item => item.Doctor)
-            .SingleOrDefaultAsync(item => item.AppointmentId == id, cancellationToken);
-        if (appointment is null)
-            return AppointmentResult.Failure("Appointment not found.");
-        if (actor.Role == UserRole.Doctor && appointment.Doctor.UserId != actor.UserId)
-            return AppointmentResult.Failure("Doctors can complete only their own appointments.");
-        if (appointment.Status != AppointmentStatus.Booked)
-            return AppointmentResult.Failure("Only booked appointments can be completed.");
-        if (appointment.StartTime > DateTime.Now)
-            return AppointmentResult.Failure("An appointment can be completed after its scheduled time.");
-        if (!await db.Visits.AnyAsync(visit => visit.AppointmentId == id, cancellationToken))
-            return AppointmentResult.Failure("This appointment is not linked to a visit yet.");
-
-        appointment.Status = AppointmentStatus.Completed;
-        appointment.UpdatedAt = DateTime.Now;
-        await db.SaveChangesAsync(cancellationToken);
-        return AppointmentResult.Success(appointment);
-    }
 
     private async Task<string?> ValidateBookingAsync(
         int patientId,

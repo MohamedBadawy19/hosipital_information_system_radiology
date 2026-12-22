@@ -1,205 +1,86 @@
-
+using System.Security.Claims;
 using HospitalSystem.Models;
 using HospitalSystem.Models.ViewModels;
 using HospitalSystem.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using System.Security.Claims;
 
 namespace HospitalSystem.Controllers;
 
-[Authorize]
-public class VisitsController(IVisitService visitService) : Controller
+[Authorize(Roles = "Staff,Doctor,Admin")]
+public class VisitsController(IVisitService visits) : Controller
 {
-    // Get the authenticated user's ID.
-    private int? GetCurrentUserId()
-    {
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (int.TryParse(userIdValue, out int userId))
-            return userId;
-
-        return null;
-    }
-
-    // --------------------------------------------------
-    // 1. Display patient visit history
-    // --------------------------------------------------
+    private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int? DoctorUserId => User.IsInRole("Doctor") ? CurrentUserId : null;
 
     [HttpGet]
-    [Authorize(Roles = "Staff,Doctor,Admin")]
     public async Task<IActionResult> Index(int patientId)
     {
         if (patientId <= 0)
             return BadRequest();
-
-        IReadOnlyList<Visit> visits;
-
-        if (User.IsInRole("Doctor"))
-        {
-            var userId = GetCurrentUserId();
-
-            if (!userId.HasValue)
-                return Forbid();
-
-            bool canAccess = await visitService.CanDoctorAccessPatientAsync(
-                patientId, userId.Value);
-
-            if (!canAccess)
-                return Forbid();
-
-            visits = await visitService.GetPatientHistoryForDoctorAsync(
-                patientId, userId.Value);
-        }
-        else
-        {
-            visits = await visitService.GetPatientHistoryAsync(patientId);
-        }
+        if (DoctorUserId is int userId && !await visits.CanDoctorAccessPatientAsync(patientId, userId))
+            return Forbid();
 
         ViewBag.PatientId = patientId;
-
-        return View(visits);
+        return View(await visits.GetPatientHistoryAsync(patientId));
     }
 
-
-    // --------------------------------------------------
-    // 2. Display Create form
-    // --------------------------------------------------
-
+    // With appointmentId: from an appointment. Without: walk-in.
     [HttpGet]
-    [Authorize(Roles = "Staff,Doctor,Admin")]
-    public async Task<IActionResult> Create(int? patientId)
+    public async Task<IActionResult> Create(int? appointmentId, int? patientId)
     {
-        var model = new VisitFormViewModel();
+        var model = new VisitFormViewModel { PatientId = patientId ?? 0, VisitDate = Minute(DateTime.Now) };
 
-        if (User.IsInRole("Doctor"))
+        if (appointmentId is int id)
         {
-            var userId = GetCurrentUserId();
-
-            if (!userId.HasValue)
-                return Forbid();
-
-            if (patientId.HasValue)
+            var appointment = await visits.GetAppointmentForVisitAsync(id, DoctorUserId);
+            if (appointment is null)
             {
-                if (patientId.Value <= 0)
-                    return BadRequest();
-
-                bool canAccess =
-                    await visitService.CanDoctorAccessPatientAsync(
-                        patientId.Value, userId.Value);
-
-                if (!canAccess)
-                    return Forbid();
-
-                model.PatientId = patientId.Value;
+                TempData["Error"] = "A visit cannot be recorded for that appointment.";
+                return RedirectToAction("Index", "Appointments");
             }
 
-            // Doctors do not select their own DoctorId.
-            // The service assigns it from their authenticated account.
-            model.DoctorId = 0;
+            model.AppointmentId = id;
+            model.PatientId = appointment.PatientId;
+            model.DoctorId = appointment.DoctorId;
+            if (appointment.StartTime.Date != DateTime.Today)
+                model.VisitDate = appointment.StartTime;
         }
-        else
+        else if (patientId.HasValue && DoctorUserId is int userId
+                 && !await visits.CanDoctorAccessPatientAsync(patientId.Value, userId))
         {
-            if (patientId.HasValue)
-                model.PatientId = patientId.Value;
+            return Forbid();
         }
 
-        await PopulateDropdownsAsync(model);
-
+        await PopulateAsync(model);
         return View(model);
     }
 
-
-    // --------------------------------------------------
-    // 3. Process Create form
-    // --------------------------------------------------
-
-    [HttpPost]
-    [Authorize(Roles = "Staff,Doctor,Admin")]
-    [ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VisitFormViewModel model)
     {
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            await PopulateDropdownsAsync(model);
-            return View(model);
+            var visit = ToVisit(model);
+            var error = await visits.CreateAsync(visit, DoctorUserId);
+            if (error is null)
+            {
+                TempData["Success"] = "Visit recorded.";
+                return RedirectToAction(nameof(Index), new { patientId = visit.PatientId });
+            }
+            ModelState.AddModelError(string.Empty, error);
         }
 
-        var visit = new Visit
-        {
-            PatientId = model.PatientId,
-            DoctorId = model.DoctorId,
-            AppointmentId = model.AppointmentId,
-            VisitDate = model.VisitDate,
-            VisitType = model.VisitType,
-            Outcome = model.Outcome,
-            Notes = model.Notes
-        };
-
-        bool created;
-
-        if (User.IsInRole("Doctor"))
-        {
-            var userId = GetCurrentUserId();
-
-            if (!userId.HasValue)
-                return Forbid();
-
-            // The service derives DoctorId from the authenticated user.
-            created = await visitService.CreateForDoctorAsync(
-                visit, userId.Value);
-        }
-        else
-        {
-            created = await visitService.CreateAsync(visit);
-        }
-
-        if (!created)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "The visit could not be created. Please check the selected patient, doctor, and appointment.");
-
-            await PopulateDropdownsAsync(model);
-            return View(model);
-        }
-
-        TempData["Success"] = "Visit created successfully.";
-
-        return RedirectToAction(
-            nameof(Index),
-            new { patientId = model.PatientId });
+        await PopulateAsync(model);
+        return View(model);
     }
 
-
-    // --------------------------------------------------
-    // 4. Display Edit form
-    // --------------------------------------------------
-
     [HttpGet]
-    [Authorize(Roles = "Staff,Doctor,Admin")]
     public async Task<IActionResult> Edit(int id)
     {
-        Visit? visit;
-
-        if (User.IsInRole("Doctor"))
-        {
-            var userId = GetCurrentUserId();
-
-            if (!userId.HasValue)
-                return Forbid();
-
-            // Only retrieve visits belonging to this doctor.
-            visit = await visitService.GetByIdForDoctorAsync(
-                id, userId.Value);
-        }
-        else
-        {
-            visit = await visitService.GetByIdAsync(id);
-        }
-
-        if (visit == null)
+        var visit = await visits.GetByIdAsync(id, DoctorUserId);
+        if (visit is null)
             return NotFound();
 
         var model = new VisitFormViewModel
@@ -211,205 +92,91 @@ public class VisitsController(IVisitService visitService) : Controller
             VisitDate = visit.VisitDate,
             VisitType = visit.VisitType,
             Outcome = visit.Outcome,
-            Notes = visit.Notes
+            Notes = visit.Notes,
+            PatientName = visit.Patient?.FullName,
+            DoctorName = visit.Doctor?.User.FullName
         };
-
-        await PopulateDropdownsAsync(model, id);
-
         return View(model);
     }
 
-
-    // --------------------------------------------------
-    // 5. Process Edit form
-    // --------------------------------------------------
-
-    [HttpPost]
-    [Authorize(Roles = "Staff,Doctor,Admin")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(
-        int id, VisitFormViewModel model)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, VisitFormViewModel model)
     {
         if (id != model.VisitId)
             return BadRequest();
 
-        if (!ModelState.IsValid)
+        var existing = await visits.GetByIdAsync(id, DoctorUserId);
+        if (existing is null)
+            return NotFound();
+
+        // Restore the fixed values for redisplay and redirect.
+        model.PatientId = existing.PatientId;
+        model.DoctorId = existing.DoctorId;
+        model.AppointmentId = existing.AppointmentId;
+        model.PatientName = existing.Patient?.FullName;
+        model.DoctorName = existing.Doctor?.User.FullName;
+
+        if (ModelState.IsValid)
         {
-            await PopulateDropdownsAsync(model, id);
-            return View(model);
+            var error = await visits.UpdateAsync(ToVisit(model), DoctorUserId);
+            if (error is null)
+            {
+                TempData["Success"] = "Visit updated.";
+                return RedirectToAction(nameof(Index), new { patientId = model.PatientId });
+            }
+            ModelState.AddModelError(string.Empty, error);
         }
 
-        var visit = new Visit
-        {
-            VisitId = model.VisitId,
-            PatientId = model.PatientId,
-            DoctorId = model.DoctorId,
-            AppointmentId = model.AppointmentId,
-            VisitDate = model.VisitDate,
-            VisitType = model.VisitType,
-            Outcome = model.Outcome,
-            Notes = model.Notes
-        };
-
-        bool updated;
-
-        if (User.IsInRole("Doctor"))
-        {
-            var userId = GetCurrentUserId();
-
-            if (!userId.HasValue)
-                return Forbid();
-
-            // The service checks ownership and preserves the
-            // original PatientId and DoctorId.
-            updated = await visitService.UpdateForDoctorAsync(
-                visit, userId.Value);
-        }
-        else
-        {
-            updated = await visitService.UpdateAsync(visit);
-        }
-
-        if (!updated)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "The visit could not be updated. Please check the selected patient, doctor, and appointment.");
-
-            await PopulateDropdownsAsync(model, id);
-            return View(model);
-        }
-
-        TempData["Success"] = "Visit updated successfully.";
-
-        return RedirectToAction(
-            nameof(Index),
-            new { patientId = model.PatientId });
+        return View(model);
     }
 
-
-    // --------------------------------------------------
-    // 6. Delete a visit
-    // --------------------------------------------------
-
-    [HttpPost]
-    [Authorize(Roles = "Staff,Doctor,Admin")]
-    [ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        int patientId;
-        bool deleted;
+        var visit = await visits.GetByIdAsync(id, DoctorUserId);
+        if (visit is null)
+            return NotFound();
 
-        if (User.IsInRole("Doctor"))
-        {
-            var userId = GetCurrentUserId();
-
-            if (!userId.HasValue)
-                return Forbid();
-
-            // This returns null if the visit belongs to another doctor.
-            var visit = await visitService.GetByIdForDoctorAsync(
-                id, userId.Value);
-
-            if (visit == null)
-                return NotFound();
-
-            patientId = visit.PatientId;
-
-            deleted = await visitService.DeleteForDoctorAsync(
-                id, userId.Value);
-        }
-        else
-        {
-            var visit = await visitService.GetByIdAsync(id);
-
-            if (visit == null)
-                return NotFound();
-
-            patientId = visit.PatientId;
-
-            deleted = await visitService.DeleteAsync(id);
-        }
-
-        if (!deleted)
-        {
-            TempData["Error"] = "The visit could not be deleted.";
-
-            return RedirectToAction(
-                nameof(Index), new { patientId });
-        }
-
-        TempData["Success"] = "Visit deleted successfully.";
-
-        return RedirectToAction(
-            nameof(Index), new { patientId });
+        var patientId = visit.PatientId;
+        var error = await visits.DeleteAsync(id, DoctorUserId);
+        TempData[error is null ? "Success" : "Error"] = error ?? "Visit deleted.";
+        return RedirectToAction(nameof(Index), new { patientId });
     }
 
+    private static DateTime Minute(DateTime value) =>
+        value.AddTicks(-(value.Ticks % TimeSpan.TicksPerMinute));
 
-    // --------------------------------------------------
-    // 7. Populate dropdown lists
-    // --------------------------------------------------
-
-    private async Task PopulateDropdownsAsync(
-        VisitFormViewModel model,
-        int? visitId = null)
+    private static Visit ToVisit(VisitFormViewModel model) => new()
     {
-        IReadOnlyList<Patient> patients;
+        VisitId = model.VisitId,
+        PatientId = model.PatientId,
+        DoctorId = model.DoctorId,
+        AppointmentId = model.AppointmentId,
+        VisitDate = model.VisitDate,
+        VisitType = model.VisitType,
+        Outcome = model.Outcome,
+        Notes = model.Notes
+    };
 
-    if (User.IsInRole("Doctor"))
+    private async Task PopulateAsync(VisitFormViewModel model)
     {
-        var userId = GetCurrentUserId();
-
-        if (!userId.HasValue)
+        if (model.AppointmentId is int id)
+        {
+            var appointment = await visits.GetAppointmentForVisitAsync(id, DoctorUserId);
+            model.PatientName = appointment?.Patient.FullName;
+            model.DoctorName = appointment?.Doctor.User.FullName;
             return;
-
-        // Doctors only see patients they are authorized to access.
-        patients = await visitService
-            .GetPatientsForDoctorSelectionAsync(userId.Value);
-
-        // Doctors do not select a doctor.
-        model.Doctors = new List<SelectListItem>();
-    }
-    else
-    {
-       
-    
-            patients = await visitService.GetPatientsForSelectionAsync();
-
-            var doctors = await visitService.GetDoctorsForSelectionAsync();
-
-            model.Doctors = doctors.Select(d => new SelectListItem
-            {
-                Value = d.DoctorId.ToString(),
-                Text = d.User?.FullName ?? $"Doctor #{d.DoctorId}",
-                Selected = d.DoctorId == model.DoctorId
-            }).ToList();
         }
 
-        model.Patients = patients.Select(p => new SelectListItem
-        {
-            Value = p.PatientId.ToString(),
-            Text = p.FullName,
-            Selected = p.PatientId == model.PatientId
-        }).ToList();
+        model.Patients = (await visits.GetPatientsForSelectionAsync(DoctorUserId))
+            .Select(p => new SelectListItem(p.FullName, p.PatientId.ToString()))
+            .ToList();
 
-        // For Edit: include booked appointments and the appointment
-        // already associated with the existing visit.
-        var appointments = visitId.HasValue
-            ? await visitService.GetAppointmentsForEditAsync(visitId.Value)
-            : await visitService.GetAppointmentsForSelectionAsync();
-
-        model.Appointments = appointments.Select(a => new SelectListItem
+        if (!User.IsInRole("Doctor"))
         {
-            Value = a.AppointmentId.ToString(),
-            Text = $"Appointment #{a.AppointmentId}",
-            Selected = a.AppointmentId == model.AppointmentId
-        }).ToList();
-
-        model.Appointments.Insert(0, new SelectListItem
-        {
-            Value = "",
-            Text = "No associated appointment"
-        });
+            model.Doctors = (await visits.GetDoctorsForSelectionAsync())
+                .Select(d => new SelectListItem(d.User.FullName, d.DoctorId.ToString()))
+                .ToList();
+        }
     }
 }

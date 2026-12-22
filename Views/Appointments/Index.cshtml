@@ -5,6 +5,20 @@
     var isDoctor = User.IsInRole("Doctor");
     var canManageCalendar = User.IsInRole("Staff") || User.IsInRole("Admin");
     var canComplete = User.IsInRole("Admin") || User.IsInRole("Doctor");
+    var canRecord = User.IsInRole("Staff") || User.IsInRole("Doctor") || User.IsInRole("Admin");
+    var calendarEvents = Model
+        .Where(item => item.Status != HospitalSystem.Models.AppointmentStatus.Cancelled)
+        .Select(item => new
+        {
+            startsAt = item.StartTime.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+            time = item.StartTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+            label = isPatient
+                ? item.Doctor.User.FullName
+                : isDoctor
+                    ? item.Patient.FullName
+                    : $"{item.Patient.FullName} - {item.Doctor.User.FullName}",
+            status = item.Status.ToString()
+        });
 }
 <section class="ris-page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div>
@@ -80,26 +94,34 @@ else
                         </td>
                     }
                     <td class="text-nowrap">
-                        @if (item.Status == HospitalSystem.Models.AppointmentStatus.Booked)
-                        {
-                            @if (canComplete)
-                            {
-                                <form asp-action="Complete" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
-                                    <button class="btn btn-sm btn-outline-success" type="submit">Mark done</button>
-                                </form>
-                            }
-                            <a asp-action="Reschedule" asp-route-id="@item.AppointmentId" class="btn btn-sm btn-ris-outline">Reschedule</a>
-                            <form asp-action="Cancel" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
-                                <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
-                            </form>
-                        }
-                        @if (canManageCalendar && item.CalendarSyncStatus == HospitalSystem.Models.CalendarSyncStatus.Failed)
-                        {
-                            <form asp-action="RetrySync" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
-                                <button class="btn btn-sm btn-outline-warning" type="submit">Retry calendar</button>
-                            </form>
-                        }
-                    </td>
+    @if (item.Status == HospitalSystem.Models.AppointmentStatus.Booked)
+    {
+        @if (canRecord && item.StartTime.Date <= DateTime.Today)
+        {
+            <a asp-controller="Visits" asp-action="Create" asp-route-appointmentId="@item.AppointmentId"
+               class="btn btn-sm btn-outline-success">Record visit</a>
+        }
+        @if (item.StartTime > DateTime.Now)
+        {
+            <a asp-action="Reschedule" asp-route-id="@item.AppointmentId" class="btn btn-sm btn-ris-outline">Reschedule</a>
+        }
+        <form asp-action="Cancel" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
+            <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+        </form>
+    }
+    else if (canRecord && item.Visit is not null)
+    {
+        <a asp-controller="Visits" asp-action="Edit" asp-route-id="@item.Visit.VisitId"
+           class="btn btn-sm btn-ris-outline">Open visit</a>
+    }
+
+    @if (canManageCalendar && item.CalendarSyncStatus == HospitalSystem.Models.CalendarSyncStatus.Failed)
+    {
+        <form asp-action="RetrySync" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
+            <button class="btn btn-sm btn-outline-warning" type="submit">Retry calendar</button>
+        </form>
+    }
+</td>
                 </tr>
             }
             </tbody>

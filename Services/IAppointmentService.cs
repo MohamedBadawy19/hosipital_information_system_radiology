@@ -18,7 +18,6 @@ public interface IAppointmentService
     Task<AppointmentResult> BookAsync(int patientId, int doctorId, DateTime start, string reason, AppointmentActor who, CancellationToken cancellationToken = default);
     Task<AppointmentResult> RescheduleAsync(int id, int patientId, int doctorId, DateTime start, string reason, AppointmentActor who, CancellationToken cancellationToken = default);
     Task<AppointmentResult> CancelAsync(int id, AppointmentActor who, CancellationToken cancellationToken = default);
-    Task<AppointmentResult> CompleteAsync(int id, AppointmentActor who, CancellationToken cancellationToken = default);
     Task<AppointmentResult> RetrySyncAsync(int id, AppointmentActor who, CancellationToken cancellationToken = default);
 }
 

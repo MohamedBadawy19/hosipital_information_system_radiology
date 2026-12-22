@@ -24,7 +24,12 @@ builder.Services.AddScoped<IPhotoStorageService, PhotoStorageService>();
 builder.Services.AddScoped<IVisitService, VisitService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddAppointmentServices(builder.Configuration);
+builder.Services.AddScoped<
+    IGoogleCalendarCredentialStore,
+    GoogleCalendarCredentialStore>();
+builder.Services.AddHttpClient();
 
+builder.Services.AddDataProtection();
 
 
 //  authentication, authorization policies, account services

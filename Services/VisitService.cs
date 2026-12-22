@@ -1,473 +1,199 @@
-
 using HospitalSystem.Data;
 using HospitalSystem.Models;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace HospitalSystem.Services;
 
-public class VisitService : IVisitService
+public class VisitService(AppDbContext context) : IVisitService
 {
-    private readonly AppDbContext _context;
-
-    public VisitService(AppDbContext context)
-    {
-        _context = context;
-    }
-
-    // --------------------------------------------------
-    // Helper: Get the DoctorId associated with a UserId
-    // --------------------------------------------------
-
-    private async Task<int?> GetDoctorIdForUserAsync(int userId)
-    {
-        return await _context.Doctors
+    private Task<int?> GetDoctorIdAsync(int userId) =>
+        context.Doctors
             .Where(d => d.UserId == userId)
             .Select(d => (int?)d.DoctorId)
             .SingleOrDefaultAsync();
-    }
 
-
-    // --------------------------------------------------
-    // 1. Get all visits for a patient
-    // --------------------------------------------------
-
-    public async Task<IReadOnlyList<Visit>> GetPatientHistoryAsync(
-        int patientId)
-    {
-        return await _context.Visits
-            .AsNoTracking()
-            .Include(v => v.Doctor)
-                .ThenInclude(d => d.User)
+    // A doctor sees only their own rows; Staff/Admin (null) see everything.
+    private IQueryable<Visit> VisitsFor(int? doctorUserId) =>
+        context.Visits
+            .Include(v => v.Patient)
+            .Include(v => v.Doctor!).ThenInclude(d => d.User)
             .Include(v => v.Appointment)
+            .Where(v => doctorUserId == null || v.Doctor!.UserId == doctorUserId);
+
+    public async Task<IReadOnlyList<Visit>> GetPatientHistoryAsync(int patientId) =>
+        await VisitsFor(null)
+            .AsNoTracking()
             .Where(v => v.PatientId == patientId)
             .OrderByDescending(v => v.VisitDate)
             .ToListAsync();
-    }
 
+    public async Task<IReadOnlyList<Visit>> GetPatientHistoryForDoctorAsync(int patientId, int userId) =>
+        await CanDoctorAccessPatientAsync(patientId, userId)
+            ? await GetPatientHistoryAsync(patientId)
+            : [];
 
-    // --------------------------------------------------
-    // 2. Get a visit by ID
-    // --------------------------------------------------
-
-    public async Task<Visit?> GetByIdAsync(int visitId)
+    public async Task<bool> CanDoctorAccessPatientAsync(int patientId, int userId)
     {
-        return await _context.Visits
-            .Include(v => v.Patient)
-            .Include(v => v.Doctor)
-                .ThenInclude(d => d.User)
-            .Include(v => v.Appointment)
-            .FirstOrDefaultAsync(v => v.VisitId == visitId);
-    }
-
-
-    // --------------------------------------------------
-    // 3. Create a visit
-    // --------------------------------------------------
-
-    public async Task<bool> CreateAsync(Visit visit)
-    {
-        // Verify that the patient exists.
-        bool patientExists = await _context.Patients
-            .AnyAsync(p => p.PatientId == visit.PatientId);
-
-        if (!patientExists)
+        var doctorId = await GetDoctorIdAsync(userId);
+        if (doctorId is null)
             return false;
 
-        // Verify that the doctor exists.
-        bool doctorExists = await _context.Doctors
-            .AnyAsync(d => d.DoctorId == visit.DoctorId);
+        return await context.Visits.AnyAsync(v => v.PatientId == patientId && v.DoctorId == doctorId)
+            || await context.Appointments.AnyAsync(a => a.PatientId == patientId
+                && a.DoctorId == doctorId
+                && a.Status != AppointmentStatus.Cancelled);
+    }
 
-        if (!doctorExists)
-            return false;
+    public Task<Visit?> GetByIdAsync(int visitId, int? doctorUserId) =>
+        VisitsFor(doctorUserId).FirstOrDefaultAsync(v => v.VisitId == visitId);
 
-        // If an appointment was selected, validate it.
-        if (visit.AppointmentId.HasValue)
+    // Only an appointment that can be turned into a visit right now.
+    public Task<Appointment?> GetAppointmentForVisitAsync(int appointmentId, int? doctorUserId)
+    {
+        var tomorrow = DateTime.Today.AddDays(1);
+        return context.Appointments
+            .Include(a => a.Patient)
+            .Include(a => a.Doctor).ThenInclude(d => d.User)
+            .FirstOrDefaultAsync(a => a.AppointmentId == appointmentId
+                && a.Status == AppointmentStatus.Booked
+                && a.StartTime < tomorrow
+                && a.Visit == null
+                && (doctorUserId == null || a.Doctor.UserId == doctorUserId));
+    }
+
+    public async Task<IReadOnlyList<Patient>> GetPatientsForSelectionAsync(int? doctorUserId)
+    {
+        var query = context.Patients.AsNoTracking();
+
+        if (doctorUserId is int userId)
         {
-            var appointment = await _context.Appointments
-                .FirstOrDefaultAsync(a =>
-                    a.AppointmentId == visit.AppointmentId.Value);
+            var doctorId = await GetDoctorIdAsync(userId);
+            if (doctorId is null)
+                return [];
 
-            if (appointment == null)
-                return false;
-
-            // Appointment must belong to this patient.
-            if (appointment.PatientId != visit.PatientId)
-                return false;
-
-            // Appointment must belong to this doctor.
-            if (appointment.DoctorId != visit.DoctorId)
-                return false;
-
-            // Only booked appointments can become visits.
-            if (appointment.Status != AppointmentStatus.Booked)
-                return false;
-
-            // An appointment can only be associated with one visit.
-            bool appointmentAlreadyUsed = await _context.Visits
-                .AnyAsync(v =>
-                    v.AppointmentId == visit.AppointmentId);
-
-            if (appointmentAlreadyUsed)
-                return false;
-
-            // The appointment is now completed.
-            appointment.Status = AppointmentStatus.Completed;
+            query = query.Where(p =>
+                context.Visits.Any(v => v.PatientId == p.PatientId && v.DoctorId == doctorId)
+                || context.Appointments.Any(a => a.PatientId == p.PatientId
+                    && a.DoctorId == doctorId
+                    && a.Status != AppointmentStatus.Cancelled));
         }
 
-        // A null AppointmentId is allowed for walk-in visits.
-        visit.VisitDate = DateTime.SpecifyKind(visit.VisitDate, DateTimeKind.Utc);   // add this
-        _context.Visits.Add(visit);
-
-        await _context.SaveChangesAsync();
-
-        return true;
+        return await query.OrderBy(p => p.FullName).ToListAsync();
     }
 
-
-    // --------------------------------------------------
-    // 4. Update a visit
-    // --------------------------------------------------
-
-    public async Task<bool> UpdateAsync(Visit visit)
-    {
-        var existingVisit = await _context.Visits
-            .FirstOrDefaultAsync(v => v.VisitId == visit.VisitId);
-
-        if (existingVisit == null)
-            return false;
-
-        bool patientExists = await _context.Patients
-            .AnyAsync(p => p.PatientId == visit.PatientId);
-
-        if (!patientExists)
-            return false;
-
-        bool doctorExists = await _context.Doctors
-            .AnyAsync(d => d.DoctorId == visit.DoctorId);
-
-        if (!doctorExists)
-            return false;
-
-        if (visit.AppointmentId.HasValue)
-        {
-            var appointment = await _context.Appointments
-                .FirstOrDefaultAsync(a =>
-                    a.AppointmentId == visit.AppointmentId.Value);
-
-            if (appointment == null)
-                return false;
-
-            if (appointment.PatientId != visit.PatientId)
-                return false;
-
-            if (appointment.DoctorId != visit.DoctorId)
-                return false;
-
-            bool isNewAppointment =
-                existingVisit.AppointmentId != visit.AppointmentId;
-
-            if (isNewAppointment)
-            {
-                if (appointment.Status != AppointmentStatus.Booked)
-                    return false;
-
-                bool appointmentAlreadyUsed = await _context.Visits
-                    .AnyAsync(v =>
-                        v.AppointmentId == visit.AppointmentId &&
-                        v.VisitId != visit.VisitId);
-
-                if (appointmentAlreadyUsed)
-                    return false;
-
-                appointment.Status = AppointmentStatus.Completed;
-            }
-        }
-
-        // Update the existing visit.
-        existingVisit.PatientId = visit.PatientId;
-        existingVisit.DoctorId = visit.DoctorId;
-        existingVisit.AppointmentId = visit.AppointmentId;
-        existingVisit.VisitDate = visit.VisitDate;
-        existingVisit.VisitDate = DateTime.SpecifyKind(visit.VisitDate, DateTimeKind.Utc);
-        existingVisit.Outcome = visit.Outcome;
-        existingVisit.Notes = visit.Notes;
-
-        await _context.SaveChangesAsync();
-
-        return true;
-    }
-
-
-    // --------------------------------------------------
-    // 5. Delete a visit
-    // --------------------------------------------------
-
-    public async Task<bool> DeleteAsync(int visitId)
-    {
-        var visit = await _context.Visits
-            .FirstOrDefaultAsync(v => v.VisitId == visitId);
-
-        if (visit == null)
-            return false;
-
-        _context.Visits.Remove(visit);
-
-        await _context.SaveChangesAsync();
-
-        return true;
-    }
-
-
-    // --------------------------------------------------
-    // 6. Get patients for dropdown
-    // --------------------------------------------------
-
-    public async Task<IReadOnlyList<Patient>> GetPatientsForSelectionAsync()
-    {
-        return await _context.Patients
-            .AsNoTracking()
-            .OrderBy(p => p.FullName)
-            .ToListAsync();
-    }
-
-
-    // --------------------------------------------------
-    // 7. Get doctors for dropdown
-    // --------------------------------------------------
-
-    public async Task<IReadOnlyList<Doctor>> GetDoctorsForSelectionAsync()
-    {
-        return await _context.Doctors
+    public async Task<IReadOnlyList<Doctor>> GetDoctorsForSelectionAsync() =>
+        await context.Doctors
             .AsNoTracking()
             .Include(d => d.User)
+            .Where(d => d.User.IsActive)
             .OrderBy(d => d.User.FullName)
             .ToListAsync();
+
+    public async Task<string?> CreateAsync(Visit visit, int? doctorUserId)
+    {
+        var error = ValidateDetails(visit);
+        if (error is not null)
+            return error;
+
+        if (visit.AppointmentId is int appointmentId)
+        {
+            var appointment = await GetAppointmentForVisitAsync(appointmentId, doctorUserId);
+            if (appointment is null)
+                return "This appointment cannot be recorded. It may be in the future, cancelled, already recorded, or not yours.";
+            if (visit.VisitDate.Date != appointment.StartTime.Date)
+                return "The visit date must be the same day as the appointment.";
+
+            // The appointment decides these; browser values are ignored.
+            visit.PatientId = appointment.PatientId;
+            visit.DoctorId = appointment.DoctorId;
+            appointment.Status = AppointmentStatus.Completed;
+            appointment.UpdatedAt = DateTime.Now;
+        }
+        else
+        {
+            // Walk-in
+            if (doctorUserId is int userId)
+            {
+                var doctorId = await GetDoctorIdAsync(userId);
+                if (doctorId is null || !await CanDoctorAccessPatientAsync(visit.PatientId, userId))
+                    return "You cannot record a visit for this patient.";
+                visit.DoctorId = doctorId.Value;
+            }
+
+            if (!await context.Patients.AnyAsync(p => p.PatientId == visit.PatientId))
+                return "Select a patient.";
+            if (!await context.Doctors.AnyAsync(d => d.DoctorId == visit.DoctorId && d.User.IsActive))
+                return "Select a doctor.";
+
+            var day = visit.VisitDate.Date;
+            var nextDay = day.AddDays(1);
+            if (await context.Appointments.AnyAsync(a => a.PatientId == visit.PatientId
+                    && a.DoctorId == visit.DoctorId
+                    && a.Status == AppointmentStatus.Booked
+                    && a.StartTime >= day && a.StartTime < nextDay))
+                return "This patient has a booked appointment with this doctor that day. Record the visit from the appointment.";
+        }
+
+        visit.CreatedAt = DateTime.Now;
+        context.Visits.Add(visit);
+        return await SaveAsync("This appointment already has a visit.");
     }
 
-
-    // --------------------------------------------------
-    // 8. Get booked appointments for Create dropdown
-    // --------------------------------------------------
-
-    public async Task<IReadOnlyList<Appointment>>
-        GetAppointmentsForSelectionAsync()
+    // Patient, doctor and appointment are fixed once a visit exists.
+    public async Task<string?> UpdateAsync(Visit visit, int? doctorUserId)
     {
-        return await _context.Appointments
-            .AsNoTracking()
-            .Where(a => a.Status == AppointmentStatus.Booked)
-            .OrderBy(a => a.StartTime)
-            .ToListAsync();
+        var existing = await GetByIdAsync(visit.VisitId, doctorUserId);
+        if (existing is null)
+            return "Visit not found.";
+
+        var error = ValidateDetails(visit);
+        if (error is not null)
+            return error;
+        if (existing.Appointment is not null && visit.VisitDate.Date != existing.Appointment.StartTime.Date)
+            return "The visit date must be the same day as the appointment.";
+
+        existing.VisitDate = visit.VisitDate;
+        existing.VisitType = visit.VisitType;
+        existing.Outcome = visit.Outcome;
+        existing.Notes = visit.Notes;
+        return await SaveAsync("The visit could not be updated.");
     }
 
-
-    // --------------------------------------------------
-    // 9. Get appointments for Edit dropdown
-    // --------------------------------------------------
-
-    public async Task<IReadOnlyList<Appointment>>
-        GetAppointmentsForEditAsync(int visitId)
+    // Deleting a visit reopens its appointment.
+    public async Task<string?> DeleteAsync(int visitId, int? doctorUserId)
     {
-        var existingAppointmentId = await _context.Visits
-            .Where(v => v.VisitId == visitId)
-            .Select(v => v.AppointmentId)
-            .FirstOrDefaultAsync();
+        var visit = await GetByIdAsync(visitId, doctorUserId);
+        if (visit is null)
+            return "Visit not found.";
 
-        return await _context.Appointments
-            .AsNoTracking()
-            .Where(a =>
-                a.Status == AppointmentStatus.Booked ||
-                (existingAppointmentId.HasValue &&
-                 a.AppointmentId == existingAppointmentId.Value))
-            .OrderBy(a => a.StartTime)
-            .ToListAsync();
+        if (visit.Appointment is { Status: AppointmentStatus.Completed } appointment)
+        {
+            appointment.Status = AppointmentStatus.Booked;
+            appointment.UpdatedAt = DateTime.Now;
+        }
+
+        context.Visits.Remove(visit);
+        return await SaveAsync("The appointment cannot be reopened because its time slot has been booked again.");
     }
 
+    private static string? ValidateDetails(Visit visit) =>
+        visit.VisitDate > DateTime.Now.AddMinutes(5)
+            ? "The visit date cannot be in the future."
+            : null;
 
-    // ==================================================
-    // DOCTOR-SPECIFIC AUTHORIZATION
-    // ==================================================
-
-
-    // --------------------------------------------------
-    // 10. Check whether a doctor can access a patient
-    // --------------------------------------------------
-
-    public async Task<bool> CanDoctorAccessPatientAsync(
-        int patientId, int userId)
+    private async Task<string?> SaveAsync(string conflictMessage)
     {
-        var doctorId = await GetDoctorIdForUserAsync(userId);
-
-        if (!doctorId.HasValue)
-            return false;
-
-        // A doctor can access a patient if:
-        // 1. They have previously treated that patient, OR
-        // 2. The patient has a non-cancelled appointment with them.
-
-        bool hasPreviousVisit = await _context.Visits
-            .AnyAsync(v =>
-                v.PatientId == patientId &&
-                v.DoctorId == doctorId.Value);
-
-        if (hasPreviousVisit)
-            return true;
-
-        return await _context.Appointments
-            .AnyAsync(a =>
-                a.PatientId == patientId &&
-                a.DoctorId == doctorId.Value &&
-                a.Status != AppointmentStatus.Cancelled);
-    }
-
-
-    // --------------------------------------------------
-    // 11. Get patient visit history for a doctor
-    // --------------------------------------------------
-
-    public async Task<IReadOnlyList<Visit>>
-        GetPatientHistoryForDoctorAsync(int patientId, int userId)
-    {
-        bool canAccess = await CanDoctorAccessPatientAsync(
-            patientId, userId);
-
-        if (!canAccess)
-            return Array.Empty<Visit>();
-
-        // Once authorized to access the patient's record,
-        // return the patient's visit history.
-        return await GetPatientHistoryAsync(patientId);
-    }
-
-
-    // --------------------------------------------------
-    // 12. Get a specific visit for a doctor
-    // --------------------------------------------------
-
-    public async Task<Visit?> GetByIdForDoctorAsync(
-        int visitId, int userId)
-    {
-        var doctorId = await GetDoctorIdForUserAsync(userId);
-
-        if (!doctorId.HasValue)
+        try
+        {
+            await context.SaveChangesAsync();
             return null;
-
-        // A doctor can only open their own visits.
-        return await _context.Visits
-            .Include(v => v.Patient)
-            .Include(v => v.Doctor)
-                .ThenInclude(d => d.User)
-            .Include(v => v.Appointment)
-            .FirstOrDefaultAsync(v =>
-                v.VisitId == visitId &&
-                v.DoctorId == doctorId.Value);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            context.ChangeTracker.Clear();
+            return conflictMessage;
+        }
     }
-
-
-    // --------------------------------------------------
-    // 13. Create a visit as a doctor
-    // --------------------------------------------------
-
-    public async Task<bool> CreateForDoctorAsync(
-        Visit visit, int userId)
-    {
-        var doctorId = await GetDoctorIdForUserAsync(userId);
-
-        if (!doctorId.HasValue)
-            return false;
-
-        bool canAccessPatient = await CanDoctorAccessPatientAsync(
-            visit.PatientId, userId);
-
-        if (!canAccessPatient)
-            return false;
-
-        // Never trust DoctorId submitted by the browser.
-        visit.DoctorId = doctorId.Value;
-
-        // Reuse the general validation logic.
-        return await CreateAsync(visit);
-    }
-
-
-    // --------------------------------------------------
-    // 14. Update a visit as a doctor
-    // --------------------------------------------------
-
-    public async Task<bool> UpdateForDoctorAsync(
-        Visit visit, int userId)
-    {
-        var doctorId = await GetDoctorIdForUserAsync(userId);
-
-        if (!doctorId.HasValue)
-            return false;
-
-        var existingVisit = await _context.Visits
-            .FirstOrDefaultAsync(v => v.VisitId == visit.VisitId);
-
-        if (existingVisit == null)
-            return false;
-
-        // The visit must belong to the logged-in doctor.
-        if (existingVisit.DoctorId != doctorId.Value)
-            return false;
-
-        // A doctor cannot change the patient or doctor
-        // associated with an existing visit.
-        visit.PatientId = existingVisit.PatientId;
-        visit.DoctorId = existingVisit.DoctorId;
-
-        // Reuse the general update validation.
-        return await UpdateAsync(visit);
-    }
-
-
-    // --------------------------------------------------
-    // 15. Delete a visit as a doctor
-    // --------------------------------------------------
-
-    public async Task<bool> DeleteForDoctorAsync(
-        int visitId, int userId)
-    {
-        var doctorId = await GetDoctorIdForUserAsync(userId);
-
-        if (!doctorId.HasValue)
-            return false;
-
-        var visit = await _context.Visits
-            .FirstOrDefaultAsync(v =>
-                v.VisitId == visitId &&
-                v.DoctorId == doctorId.Value);
-
-        if (visit == null)
-            return false;
-
-        _context.Visits.Remove(visit);
-
-        await _context.SaveChangesAsync();
-
-        return true;
-    }
-
-        public async Task<IReadOnlyList<Patient>>
-    GetPatientsForDoctorSelectionAsync(int userId)
-{
-    var doctorId = await GetDoctorIdForUserAsync(userId);
-
-    if (!doctorId.HasValue)
-        return Array.Empty<Patient>();
-
-    return await _context.Patients
-        .AsNoTracking()
-        .Where(p =>
-            _context.Visits.Any(v =>
-                v.PatientId == p.PatientId &&
-                v.DoctorId == doctorId.Value)
-            ||
-            _context.Appointments.Any(a =>
-                a.PatientId == p.PatientId &&
-                a.DoctorId == doctorId.Value &&
-                a.Status != AppointmentStatus.Cancelled))
-        .OrderBy(p => p.FullName)
-        .ToListAsync();
-}
 }

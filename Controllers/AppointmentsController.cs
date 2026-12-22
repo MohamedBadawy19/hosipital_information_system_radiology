@@ -160,16 +160,16 @@ public sealed class AppointmentsController(IAppointmentService appointments) : C
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Doctor")]
-    public async Task<IActionResult> Complete(int id, CancellationToken cancellationToken)
-    {
-        var result = await appointments.CompleteAsync(id, CurrentActor(), cancellationToken);
-        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
-            ? "Appointment marked as completed."
-            : result.Error;
+    // [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Doctor")]
+    // public async Task<IActionResult> Complete(int id, CancellationToken cancellationToken)
+    // {
+    //     var result = await appointments.CompleteAsync(id, CurrentActor(), cancellationToken);
+    //     TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+    //         ? "Appointment marked as completed."
+    //         : result.Error;
 
-        return RedirectToAction(nameof(Index));
-    }
+    //     return RedirectToAction(nameof(Index));
+    // }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> RetrySync(int id, CancellationToken cancellationToken)
