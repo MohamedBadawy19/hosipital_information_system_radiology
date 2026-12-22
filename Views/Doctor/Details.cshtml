@@ -42,6 +42,46 @@
                 </p>
             </div>
 
+<<<<<<< Updated upstream
+=======
+            @if (ViewBag.CanManageOwnCalendar == true)
+            {
+                <section class="mt-4 mb-4" aria-labelledby="doctor-appointments-title">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h5 id="doctor-appointments-title" class="mb-1">My appointments</h5>
+                            <p class="text-muted mb-0">Your assigned appointments are shown on this calendar.</p>
+                        </div>
+                        <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-ris-outline">Manage appointments</a>
+                    </div>
+                    <partial name="_AppointmentCalendar" model="Model.Appointments" />
+                    @if (Model.Appointments.Count == 0)
+                    {
+                        <p class="text-muted mt-2 mb-0">You have no appointments scheduled.</p>
+                    }
+                </section>
+            }
+
+            @if (ViewBag.CanManageOwnCalendar == true)
+            {
+                <div class="mb-3">
+                    <strong>Google Calendar:</strong>
+                    @if (ViewBag.GoogleCalendarEmail is string calendarEmail && !string.IsNullOrWhiteSpace(calendarEmail))
+                    {
+                        <p class="mb-1">Connected to @calendarEmail</p>
+                        <form asp-controller="GoogleCalendar" asp-action="Disconnect" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Disconnect Google Calendar</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="mb-1">Not connected</p>
+                        <a asp-controller="GoogleCalendar" asp-action="Connect" class="btn btn-sm btn-outline-primary">Connect Google Calendar</a>
+                    }
+                </div>
+            }
+
+>>>>>>> Stashed changes
             <div class="d-flex gap-2">
 
                 <a asp-action="Index"

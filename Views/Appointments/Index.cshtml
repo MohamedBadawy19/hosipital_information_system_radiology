@@ -1,4 +1,5 @@
 @model IReadOnlyList<HospitalSystem.Models.Appointment>
+<<<<<<< Updated upstream
 @{ ViewData["Title"] = "Appointments"; }
 <div class="container py-4"><div class="d-flex justify-content-between align-items-center mb-3"><h1>Appointments</h1><a class="btn btn-primary" asp-action="Create">Book appointment</a></div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
@@ -6,3 +7,112 @@
 <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>When</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Status</th><th>Calendar</th><th></th></tr></thead><tbody>
 @foreach (var item in Model) { <tr><td>@item.StartTime.ToString("ddd, dd MMM yyyy HH:mm")</td><td>@item.Patient.FullName</td><td>@item.Doctor.User.FullName</td><td>@item.Reason</td><td>@item.Status</td><td>@item.CalendarSyncStatus</td><td class="text-nowrap">@if (item.Status == HospitalSystem.Models.AppointmentStatus.Booked) { <a asp-action="Reschedule" asp-route-id="@item.AppointmentId" class="btn btn-sm btn-outline-primary">Reschedule</a><form asp-action="Cancel" asp-route-id="@item.AppointmentId" method="post" class="d-inline"><button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button></form> } @if (item.CalendarSyncStatus == HospitalSystem.Models.CalendarSyncStatus.Failed && (User.IsInRole("Staff") || User.IsInRole("Admin"))) { <form asp-action="RetrySync" asp-route-id="@item.AppointmentId" method="post" class="d-inline"><button class="btn btn-sm btn-outline-warning" type="submit">Retry calendar</button></form> }</td></tr> }
 </tbody></table></div></div>
+=======
+@{
+    ViewData["Title"] = "Appointments";
+    var isPatient = User.IsInRole("Patient");
+    var isDoctor = User.IsInRole("Doctor");
+    var canManageCalendar = User.IsInRole("Staff") || User.IsInRole("Admin");
+    var canComplete = User.IsInRole("Admin") || User.IsInRole("Doctor");
+}
+<section class="ris-page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+        <span class="ris-eyebrow">Appointment management</span>
+        <h1>@(isPatient ? "My appointments" : isDoctor ? "My schedule" : "Appointments")</h1>
+        <p>
+            @(isPatient
+                ? "Review or manage your radiology appointments."
+                : isDoctor
+                    ? "Review appointments assigned to you."
+                    : "Review bookings and manage the appointment calendar.")
+        </p>
+    </div>
+    @if (!isDoctor)
+    {
+        <a class="btn btn-ris" asp-action="Create">
+            @(isPatient ? "Book an appointment" : "Book appointment")
+        </a>
+    }
+</section>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<partial name="_AppointmentCalendar" model="Model" />
+
+@if (Model.Count == 0)
+{
+    <div class="ris-card p-4">
+        <h2 class="h4">No appointments yet</h2>
+        <p class="mb-0 text-muted">
+            @(isPatient ? "Book an available time to see it listed here." : isDoctor ? "Appointments assigned to you will appear here." : "New appointments will appear here.")
+        </p>
+    </div>
+}
+else
+{
+    <h2 class="h4 mb-3">Appointment details</h2>
+    <div class="ris-card table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">When</th>
+                    @if (!isPatient) { <th scope="col">Patient</th> }
+                    @if (!isDoctor) { <th scope="col">Doctor</th> }
+                    <th scope="col">Reason</th>
+                    <th scope="col">Status</th>
+                    @if (canManageCalendar) { <th scope="col">Calendar sync</th> }
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td class="text-nowrap">@item.StartTime.ToString("ddd, dd MMM yyyy HH:mm")</td>
+                    @if (!isPatient) { <td>@item.Patient.FullName</td> }
+                    @if (!isDoctor) { <td>@item.Doctor.User.FullName</td> }
+                    <td>@item.Reason</td>
+                    <td><span class="badge text-bg-light border">@item.Status</span></td>
+                    @if (canManageCalendar)
+                    {
+                        <td>
+                            <span class="badge @(item.CalendarSyncStatus == HospitalSystem.Models.CalendarSyncStatus.Synced ? "text-bg-success" : item.CalendarSyncStatus == HospitalSystem.Models.CalendarSyncStatus.Failed ? "text-bg-danger" : "text-bg-secondary")">
+                                @item.CalendarSyncStatus
+                            </span>
+                        </td>
+                    }
+                    <td class="text-nowrap">
+                        @if (item.Status == HospitalSystem.Models.AppointmentStatus.Booked)
+                        {
+                            @if (canComplete)
+                            {
+                                <form asp-action="Complete" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
+                                    <button class="btn btn-sm btn-outline-success" type="submit">Mark done</button>
+                                </form>
+                            }
+                            <a asp-action="Reschedule" asp-route-id="@item.AppointmentId" class="btn btn-sm btn-ris-outline">Reschedule</a>
+                            <form asp-action="Cancel" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                            </form>
+                        }
+                        @if (canManageCalendar && item.CalendarSyncStatus == HospitalSystem.Models.CalendarSyncStatus.Failed)
+                        {
+                            <form asp-action="RetrySync" asp-route-id="@item.AppointmentId" method="post" class="d-inline">
+                                <button class="btn btn-sm btn-outline-warning" type="submit">Retry calendar</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+>>>>>>> Stashed changes

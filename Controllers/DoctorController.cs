@@ -12,10 +12,12 @@ namespace HospitalSystem.Controllers;
 public class DoctorController : Controller
 {
     private readonly IDoctorService _doctorService;
+    private readonly IAppointmentService _appointmentService;
 
-    public DoctorController(IDoctorService doctorService)
+    public DoctorController(IDoctorService doctorService, IAppointmentService appointmentService)
     {
         _doctorService = doctorService;
+        _appointmentService = appointmentService;
     }
 
     // GET: /Doctor
@@ -39,7 +41,7 @@ public class DoctorController : Controller
 
     // GET: /Doctor/Details/5
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
     {
         var doctor = await _doctorService.GetByIdAsync(id);
 
@@ -56,6 +58,26 @@ public class DoctorController : Controller
         };
 
         ViewBag.CanEditProfile = CanEditDoctor(doctor);
+<<<<<<< Updated upstream
+=======
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var hasSignedInUserId = int.TryParse(currentUserId, out var signedInUserId);
+        var canManageOwnCalendar = User.IsInRole(UserRole.Doctor.ToString())
+            && hasSignedInUserId
+            && doctor.UserId == signedInUserId;
+        ViewBag.CanManageOwnCalendar = canManageOwnCalendar;
+        if (canManageOwnCalendar)
+        {
+            viewModel.Appointments = await _appointmentService.GetListAsync(
+                new AppointmentActor(
+                    signedInUserId,
+                    UserRole.Doctor,
+                    User.FindFirstValue(ClaimTypes.Email) ?? string.Empty),
+                cancellationToken);
+        }
+
+        ViewBag.GoogleCalendarEmail = doctor.GoogleCalendarEmail;
+>>>>>>> Stashed changes
 
         return View(viewModel);
     }

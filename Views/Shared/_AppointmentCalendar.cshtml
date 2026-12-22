@@ -1,0 +1,146 @@
+@model IReadOnlyList<HospitalSystem.Models.Appointment>
+@{
+    var isPatient = User.IsInRole("Patient");
+    var isDoctor = User.IsInRole("Doctor");
+    var calendarEvents = Model
+        .Where(item => item.Status != HospitalSystem.Models.AppointmentStatus.Cancelled)
+        .Select(item => new
+        {
+            startsAt = item.StartTime.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+            time = item.StartTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+            label = isPatient
+                ? item.Doctor.User.FullName
+                : isDoctor
+                    ? item.Patient.FullName
+                    : $"{item.Patient.FullName} - {item.Doctor.User.FullName}",
+            status = item.Status.ToString()
+        });
+}
+
+<section class="ris-card ris-calendar" aria-labelledby="appointment-calendar-title">
+    <div class="ris-calendar-toolbar">
+        <h2 id="appointment-calendar-title" aria-live="polite"></h2>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-ris-outline" id="calendar-previous" aria-label="Previous month">Previous</button>
+            <button type="button" class="btn btn-sm btn-ris-outline" id="calendar-today">Today</button>
+            <button type="button" class="btn btn-sm btn-ris-outline" id="calendar-next" aria-label="Next month">Next</button>
+        </div>
+    </div>
+    <div class="ris-calendar-grid" id="appointment-calendar" role="grid" aria-labelledby="appointment-calendar-title">
+        <div class="ris-calendar-weekdays" role="row">
+            <span class="ris-calendar-weekday" role="columnheader">Mon</span>
+            <span class="ris-calendar-weekday" role="columnheader">Tue</span>
+            <span class="ris-calendar-weekday" role="columnheader">Wed</span>
+            <span class="ris-calendar-weekday" role="columnheader">Thu</span>
+            <span class="ris-calendar-weekday" role="columnheader">Fri</span>
+            <span class="ris-calendar-weekday" role="columnheader">Sat</span>
+            <span class="ris-calendar-weekday" role="columnheader">Sun</span>
+        </div>
+        <div id="appointment-calendar-days"></div>
+    </div>
+</section>
+
+<script>
+    (() => {
+        const appointments = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(calendarEvents));
+        const monthTitle = document.getElementById("appointment-calendar-title");
+        const daysContainer = document.getElementById("appointment-calendar-days");
+        const monthFormatter = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+        let visibleMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+        function renderCalendar() {
+            const year = visibleMonth.getFullYear();
+            const month = visibleMonth.getMonth();
+            const firstDay = new Date(year, month, 1);
+            const mondayOffset = (firstDay.getDay() + 6) % 7;
+            const gridStart = new Date(year, month, 1 - mondayOffset);
+            const eventsByDate = new Map();
+
+            for (const appointment of appointments) {
+                const startsAt = new Date(appointment.startsAt);
+                if (Number.isNaN(startsAt.getTime())) {
+                    continue;
+                }
+
+                const dateKey = `${startsAt.getFullYear()}-${startsAt.getMonth()}-${startsAt.getDate()}`;
+                const events = eventsByDate.get(dateKey) ?? [];
+                events.push({ ...appointment, startsAt });
+                eventsByDate.set(dateKey, events);
+            }
+
+            monthTitle.textContent = monthFormatter.format(visibleMonth);
+            daysContainer.replaceChildren();
+
+            for (let week = 0; week < 6; week++) {
+                const weekRow = document.createElement("div");
+                weekRow.className = "ris-calendar-week";
+                weekRow.setAttribute("role", "row");
+
+                for (let day = 0; day < 7; day++) {
+                    const date = new Date(gridStart);
+                    date.setDate(gridStart.getDate() + week * 7 + day);
+                    const dayCell = document.createElement("div");
+                    dayCell.className = "ris-calendar-day";
+                    dayCell.setAttribute("role", "gridcell");
+                    dayCell.setAttribute("aria-label", date.toLocaleDateString(undefined, {
+                        weekday: "long",
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric"
+                    }));
+
+                    if (date.getMonth() !== month) {
+                        dayCell.classList.add("is-outside");
+                    }
+                    if (date.toDateString() === new Date().toDateString()) {
+                        dayCell.classList.add("is-today");
+                    }
+
+                    const dateLabel = document.createElement("span");
+                    dateLabel.className = "ris-calendar-date";
+                    dateLabel.textContent = String(date.getDate());
+                    dayCell.append(dateLabel);
+
+                    const dateKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+                    const dayEvents = eventsByDate.get(dateKey) ?? [];
+                    if (dayEvents.length > 0) {
+                        const eventList = document.createElement("div");
+                        eventList.className = "ris-calendar-events";
+
+                        for (const appointment of dayEvents) {
+                            const event = document.createElement("div");
+                            event.className = "ris-calendar-event";
+                            if (appointment.status === "Completed") {
+                                event.classList.add("is-completed");
+                            }
+                            event.textContent = `${appointment.time} · ${appointment.label}`;
+                            event.title = `${appointment.status}: ${appointment.label}`;
+                            eventList.append(event);
+                        }
+
+                        dayCell.append(eventList);
+                    }
+
+                    weekRow.append(dayCell);
+                }
+
+                daysContainer.append(weekRow);
+            }
+        }
+
+        document.getElementById("calendar-previous").addEventListener("click", () => {
+            visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
+            renderCalendar();
+        });
+        document.getElementById("calendar-next").addEventListener("click", () => {
+            visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1);
+            renderCalendar();
+        });
+        document.getElementById("calendar-today").addEventListener("click", () => {
+            visibleMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+            renderCalendar();
+        });
+
+        renderCalendar();
+    })();
+</script>

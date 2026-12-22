@@ -302,7 +302,22 @@
                 </p>
 
                 <div class="d-flex flex-wrap gap-2 mt-4">
+<<<<<<< Updated upstream
                     @if (User.Identity?.IsAuthenticated == true)
+=======
+
+                    @if (!User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Contact"
+                           asp-action="Index"
+                           class="rd-btn-primary">
+                            Contact Us
+                        </a>
+                    }
+
+                    @if (User.Identity?.IsAuthenticated == true
+                        && !User.IsInRole("Patient"))
+>>>>>>> Stashed changes
                     {
                         <a class="btn btn-brand" asp-controller="Patients" asp-action="Index">View patients</a>
                         <a class="btn btn-line" asp-controller="Patients" asp-action="Create">Register a patient</a>
@@ -360,6 +375,7 @@
         </div>
     </section>
 
+<<<<<<< Updated upstream
     <section class="rd-sec">
         <div class="rd-sec-head"><h2>What staff can do today</h2></div>
         <dl class="rd-def mb-0">
@@ -381,6 +397,93 @@
             </div>
         </dl>
     </section>
+=======
+
+    <!-- DEPARTMENT SERVICES -->
+    <section class="rd-section">
+
+        <div class="rd-section-heading">
+
+            <div class="rd-eyebrow">
+                Department Services
+            </div>
+
+            <h2>Organized information at every stage</h2>
+
+            <p>
+                The system supports the management of essential
+                radiology department information and activities.
+            </p>
+
+        </div>
+
+        <div class="rd-services">
+
+            <div class="rd-service">
+
+                <h3>Patient Profiles</h3>
+
+                <p>
+                    Maintain patient details, photographs and
+                    a dated history of visits, procedures and notes.
+                </p>
+
+            </div>
+
+            <div class="rd-service">
+
+                <h3>Imaging Coordination</h3>
+
+                <p>
+                    Organize scan requests, appointment information
+                    and examination progress within the department.
+                </p>
+
+            </div>
+
+            <div class="rd-service">
+
+                <h3>Reports and Records</h3>
+
+                <p>
+                    Keep examination reports and associated
+                    department files linked to the relevant patient records.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    @if (!User.IsInRole("Admin"))
+    {
+        <!-- CONTACT SECTION -->
+        <section class="rd-section">
+
+            <div class="rd-contact">
+
+                <div>
+                    <h2>Have an inquiry or request?</h2>
+
+                    <p>
+                        Get in touch with the Radiology Department
+                        through our contact form.
+                    </p>
+                </div>
+
+                <a asp-controller="Contact"
+                   asp-action="Index"
+                   class="rd-btn-light">
+                    Contact the Department
+                </a>
+
+            </div>
+
+        </section>
+    }
+>>>>>>> Stashed changes
 
     <div class="rd-band">
         <div>

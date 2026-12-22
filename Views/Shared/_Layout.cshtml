@@ -292,6 +292,36 @@
                asp-action="Index">
                 Home
             </a>
+<<<<<<< Updated upstream
+=======
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+
+                @if (User.IsInRole("Patient") || User.IsInRole("Doctor") || User.IsInRole("Staff") || User.IsInRole("Admin"))
+                {
+                    <a class="ris-nav-link"
+                       asp-controller="Appointments"
+                       asp-action="Index">
+                        Appointments
+                    </a>
+                }
+
+                <a class="ris-nav-link"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    Home
+                </a>
+
+                @if (!User.IsInRole("Admin"))
+                {
+                    <a class="ris-nav-link"
+                       asp-controller="Contact"
+                       asp-action="Index">
+                        Contact Us
+                    </a>
+                }
+
+>>>>>>> Stashed changes
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     @if (!User.IsInRole("Patient"))
