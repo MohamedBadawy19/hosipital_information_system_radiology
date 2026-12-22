@@ -98,9 +98,148 @@
         .ris-card {
             overflow: hidden;
             border: 1px solid var(--ris-line);
-            border-radius: .55rem;
+            border-radius: .9rem;
             background: #fff;
             box-shadow: 0 8px 24px rgba(15, 36, 56, .05);
+        }
+
+        .ris-calendar {
+            margin-bottom: 2rem;
+        }
+
+        .ris-calendar-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--ris-line);
+        }
+
+        .ris-calendar-toolbar h2 {
+            margin: 0;
+            color: var(--ris-ink);
+            font-family: var(--ris-serif);
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .ris-calendar-weekdays,
+        .ris-calendar-week {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+        }
+
+        .ris-calendar-weekday {
+            padding: .7rem .45rem;
+            border-bottom: 1px solid var(--ris-line);
+            color: var(--ris-muted);
+            font-size: .75rem;
+            font-weight: 600;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .ris-calendar-day {
+            min-width: 0;
+            min-height: 8rem;
+            padding: .45rem;
+            border-right: 1px solid #edf1f5;
+            border-bottom: 1px solid #edf1f5;
+        }
+
+        .ris-calendar-week .ris-calendar-day:last-child {
+            border-right: 0;
+        }
+
+        .ris-calendar-day.is-outside {
+            background: #f8fafc;
+            color: #9aa7b4;
+        }
+
+        .ris-calendar-date {
+            display: inline-flex;
+            width: 2rem;
+            height: 2rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: .85rem;
+            font-weight: 500;
+        }
+
+        .ris-calendar-day.is-today .ris-calendar-date {
+            background: var(--ris-brand);
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .ris-calendar-events {
+            display: grid;
+            gap: .3rem;
+            margin-top: .35rem;
+        }
+
+        .ris-calendar-event {
+            overflow: hidden;
+            padding: .28rem .4rem;
+            border-left: 3px solid var(--ris-brand);
+            border-radius: .2rem;
+            background: #eaf2f9;
+            color: var(--ris-ink);
+            font-size: .75rem;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+
+        .ris-calendar-event.is-completed {
+            border-left-color: #32815d;
+            background: #eaf5ef;
+        }
+
+        @@media (max-width: 767.98px) {
+            .ris-calendar-day {
+                min-height: 6rem;
+                padding: .25rem;
+            }
+
+            .ris-calendar-event {
+                padding: .2rem;
+                font-size: .68rem;
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .ris-calendar-toolbar {
+                padding: .85rem;
+            }
+
+            .ris-calendar-weekday {
+                padding: .55rem .1rem;
+                font-size: .62rem;
+            }
+
+            .ris-calendar-day {
+                min-height: 4.75rem;
+            }
+
+            .ris-calendar-date {
+                width: 1.6rem;
+                height: 1.6rem;
+                font-size: .75rem;
+            }
+
+            .ris-calendar-events {
+                gap: .15rem;
+                margin-top: .15rem;
+            }
+
+            .ris-calendar-event {
+                max-height: 2.4rem;
+                font-size: .6rem;
+                line-height: 1.2;
+            }
         }
 
         .ris-card-header {
@@ -125,7 +264,7 @@
 
         .btn-ris {
             border: 1px solid var(--ris-brand);
-            border-radius: .3rem;
+            border-radius: .75rem;
             background: var(--ris-brand);
             color: #fff;
             font-weight: 500;
@@ -140,7 +279,7 @@
 
         .btn-ris-outline {
             border: 1px solid #aebbc8;
-            border-radius: .3rem;
+            border-radius: .75rem;
             color: var(--ris-ink);
         }
 
@@ -178,21 +317,41 @@
             background: #f8fafc;
         }
 
+        .btn {
+            border-radius: .75rem;
+            font-weight: 500;
+            transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .form-control,
+        .form-select {
+            border-color: #cfd7e0;
+            border-radius: .75rem;
+        }
+
+        .form-control {
+            padding: .7rem .9rem;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--ris-brand);
+            box-shadow: 0 0 0 3px rgba(15, 76, 129, .12);
+        }
+
         .ris-form .form-label {
             color: var(--ris-ink);
             font-size: .92rem;
-            font-weight: 500;
+            font-weight: 600;
         }
 
-        .ris-form .form-control {
-            border-color: #cfd7e0;
-            border-radius: .4rem;
-            padding: .6rem .8rem;
-        }
-
-        .ris-form .form-control:focus {
-            border-color: var(--ris-brand);
-            box-shadow: 0 0 0 3px rgba(15, 76, 129, .12);
+        .ris-form .form-control,
+        .ris-form .form-select {
+            border-radius: .75rem;
         }
 
         .ris-form .input-validation-error {
@@ -218,7 +377,7 @@
 
         .ris-aside {
             padding: 1.75rem;
-            border-radius: .55rem;
+            border-radius: .9rem;
             background: var(--ris-navy);
             color: #dbe7f3;
         }

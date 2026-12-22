@@ -2,14 +2,16 @@
 @{ ViewData["Title"] = "Write report"; }
 
 <div class="ris-page-heading">
+    <span class="ris-eyebrow">Radiology Department</span>
     <h1>Write report</h1>
     <p>A saved report is final and cannot be edited.</p>
 </div>
 
 <form asp-action="Report" method="post" class="ris-card ris-form">
-    <div class="p-4">
+    <div class="p-4 p-md-5">
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
         <input type="hidden" asp-for="ScanRequestId" />
+        <div class="ris-form-section">Radiology report</div>
         <label asp-for="ReportText" class="form-label"></label>
         <textarea asp-for="ReportText" class="form-control" rows="14"></textarea>
         <span asp-validation-for="ReportText" class="text-danger"></span>

@@ -1,11 +1,16 @@
 @model ScanRequestFormViewModel
 @{ ViewData["Title"] = "Request a scan"; }
 
-<div class="ris-page-heading"><h1>Request a scan</h1></div>
+<div class="ris-page-heading">
+    <span class="ris-eyebrow">Radiology Department</span>
+    <h1>Request a scan</h1>
+    <p>Provide the patient and imaging details to create a request.</p>
+</div>
 
 <form asp-action="Create" method="post" class="ris-card ris-form">
-    <div class="p-4">
+    <div class="p-4 p-md-5">
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="ris-form-section">Request details</div>
         <div class="mb-3">
             <label asp-for="PatientId" class="form-label"></label>
             <select asp-for="PatientId" asp-items="Model.Patients" class="form-select">

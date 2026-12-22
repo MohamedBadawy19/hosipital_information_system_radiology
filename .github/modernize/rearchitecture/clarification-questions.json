@@ -1,0 +1,573 @@
+{
+  "schema": "clarification-questions/v1",
+  "generated_at": "2026-12-22T00:24:32Z",
+  "user_input": "I want to Work to Enhance the UI and Frontend Appearance and make it orgnized and CLean and Nor basic web and add validation to Frontend",
+  "title": "Radiology UI and Frontend Validation",
+  "assessment_snapshot": {
+    "intro": "The existing application is a server-rendered hospital radiology system with these frontend characteristics:",
+    "bullets": [
+      "ASP.NET Core MVC with Razor views on .NET 10 and Bootstrap 5.3.3",
+      "Shared layout defines CSS custom properties and inline styling; current screens include scan list, scan details, create, and report forms",
+      "The requested outcome is a cleaner, more polished UI plus frontend validation while preserving existing behavior"
+    ]
+  },
+  "proposed_outcome": "Enhance the existing application in place with a cohesive, polished, responsive UI and accessible client-side validation, retaining server-side validation, existing routes, authentication, and business workflows unless explicitly changed.",
+  "scope": [
+    "frontend",
+    "backend",
+    "generic"
+  ],
+  "status": "answered",
+  "questions": [
+    {
+      "id": "F1",
+      "kit": "frontend",
+      "field": "target.framework",
+      "title": "Frontend framework",
+      "question": "Should the UI enhancement keep the existing ASP.NET Core MVC/Razor frontend, or move to a different frontend framework?",
+      "importance": "required",
+      "impact": 5,
+      "recommended": "ASP.NET Core MVC + Razor (.NET 10)",
+      "default": null,
+      "prefilled": true,
+      "prefilled_value": "ASP.NET Core MVC + Razor (.NET 10)",
+      "answer": {
+        "value": "ASP.NET Core MVC + Razor (.NET 10)",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "ASP.NET Core MVC + Razor (.NET 10)",
+          "label": "Keep ASP.NET Core MVC + Razor (.NET 10)"
+        },
+        {
+          "value": "React 19",
+          "label": "React 19"
+        },
+        {
+          "value": "Other",
+          "label": "Other framework"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "F2",
+      "kit": "frontend",
+      "field": "target.component_library",
+      "title": "UI component library",
+      "question": "Which component/styling library should the enhanced UI use?",
+      "importance": "required",
+      "impact": 5,
+      "recommended": "Bootstrap 5.3.3",
+      "default": null,
+      "prefilled": true,
+      "prefilled_value": "Bootstrap 5.3.3",
+      "answer": {
+        "value": "Bootstrap 5.3.3",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "Bootstrap 5.3.3",
+          "label": "Keep and refine Bootstrap 5.3.3"
+        },
+        {
+          "value": "Tailwind CSS 4",
+          "label": "Tailwind CSS 4"
+        },
+        {
+          "value": "Other",
+          "label": "Other library or custom CSS"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "F3",
+      "kit": "frontend",
+      "field": "visual.screenshots",
+      "title": "Visual references",
+      "question": "Share screenshots, a screen recording, or a Figma/staging URL for the screens you want improved. You can also describe the desired visual direction if you have no references.",
+      "importance": "required",
+      "impact": 5,
+      "recommended": null,
+      "default": null,
+      "prefilled": false,
+      "prefilled_value": null,
+      "answer": {
+        "value": null,
+        "source": "skipped"
+      },
+      "depends_on": null,
+      "type": "text",
+      "options": []
+    },
+    {
+      "id": "F4",
+      "kit": "frontend",
+      "field": "visual.design_system",
+      "title": "Design system and visual style",
+      "question": "Should the redesign refine the existing CSS tokens, follow a supplied brand/Figma system, or create a new visual system?",
+      "importance": "required",
+      "impact": 5,
+      "recommended": "Refine current CSS tokens",
+      "default": "match existing pixel-by-pixel using extracted CSS custom properties",
+      "prefilled": true,
+      "prefilled_value": "Refine current CSS tokens",
+      "answer": {
+        "value": "Refine current CSS tokens",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "Refine current CSS tokens",
+          "label": "Refine the existing CSS tokens in Views/Shared/_Layout.cshtml"
+        },
+        {
+          "value": "Use supplied design system",
+          "label": "Use a Figma/brand design system I provide"
+        },
+        {
+          "value": "Create a new design system",
+          "label": "Create a new visual system"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "F5",
+      "kit": "frontend",
+      "field": "compliance.accessibility",
+      "title": "Accessibility target",
+      "question": "What accessibility standard should the refreshed screens meet?",
+      "importance": "recommended",
+      "impact": 4,
+      "recommended": "WCAG 2.2 AA",
+      "default": "WCAG 2.1 AA",
+      "prefilled": false,
+      "prefilled_value": null,
+      "answer": {
+        "value": "WCAG 2.1 AA",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "WCAG 2.2 AA",
+          "label": "WCAG 2.2 AA"
+        },
+        {
+          "value": "WCAG 2.1 AA",
+          "label": "WCAG 2.1 AA"
+        },
+        {
+          "value": "Not required",
+          "label": "No formal standard"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "F6",
+      "kit": "frontend",
+      "field": "compatibility.browsers",
+      "title": "Browser support",
+      "question": "Which browsers should the refreshed UI support?",
+      "importance": "recommended",
+      "impact": 3,
+      "recommended": "Modern evergreen",
+      "default": "modern evergreen (Chrome, Firefox, Safari, Edge — latest 2 major versions)",
+      "prefilled": false,
+      "prefilled_value": null,
+      "answer": {
+        "value": "modern evergreen (Chrome, Firefox, Safari, Edge — latest 2 major versions)",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "Modern evergreen",
+          "label": "Chrome, Firefox, Safari, and Edge (latest 2 major versions)"
+        },
+        {
+          "value": "Other",
+          "label": "Other browser targets"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "F7",
+      "kit": "frontend",
+      "field": "responsive.breakpoints",
+      "title": "Responsive behavior",
+      "question": "What responsive approach should the pages use?",
+      "importance": "recommended",
+      "impact": 4,
+      "recommended": "Mobile-first",
+      "default": "mobile-first using existing breakpoints detected from codebase",
+      "prefilled": false,
+      "prefilled_value": null,
+      "answer": {
+        "value": "mobile-first using existing breakpoints detected from codebase",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "Mobile-first",
+          "label": "Mobile-first; adapt to tablet and desktop"
+        },
+        {
+          "value": "Desktop-first",
+          "label": "Desktop-first"
+        },
+        {
+          "value": "Other",
+          "label": "Other breakpoint strategy"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "F8",
+      "kit": "frontend",
+      "field": "i18n.locales",
+      "title": "Languages and locales",
+      "question": "Which languages/locales are in scope?",
+      "importance": "optional",
+      "impact": 2,
+      "recommended": null,
+      "default": "preserve current locales; keep existing i18n library if present",
+      "prefilled": true,
+      "prefilled_value": "English (en), matching the current application shell",
+      "answer": {
+        "value": "English (en), matching the current application shell",
+        "source": "user"
+      },
+      "depends_on": null,
+      "type": "text",
+      "options": []
+    },
+    {
+      "id": "F9",
+      "kit": "frontend",
+      "field": "state_mgmt.preference",
+      "title": "Client-side state",
+      "question": "Do you want a client-side state-management library, or should the UI keep its current server-rendered form behavior?",
+      "importance": "optional",
+      "impact": 2,
+      "recommended": "Keep server-rendered MVC",
+      "default": "preserve existing pattern if identifiable; otherwise recommend minimal (component state + server-state library)",
+      "prefilled": true,
+      "prefilled_value": "Keep server-rendered MVC; no client-side state library is currently used",
+      "answer": {
+        "value": "Keep server-rendered MVC; no client-side state library is currently used",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "Keep server-rendered MVC",
+          "label": "Keep server-rendered MVC; no new state library"
+        },
+        {
+          "value": "Add state library",
+          "label": "Add a client-side state library"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "F10",
+      "kit": "frontend",
+      "field": "routing.preference",
+      "title": "Routing behavior",
+      "question": "Should the existing ASP.NET Core MVC routes and URLs remain unchanged?",
+      "importance": "optional",
+      "impact": 2,
+      "recommended": "Preserve MVC routes",
+      "default": "use the de-facto router for the chosen target framework",
+      "prefilled": true,
+      "prefilled_value": "Preserve existing ASP.NET Core MVC routes",
+      "answer": {
+        "value": "Preserve existing ASP.NET Core MVC routes",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "Preserve MVC routes",
+          "label": "Preserve existing ASP.NET Core MVC routes"
+        },
+        {
+          "value": "Other",
+          "label": "Other routing preference"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "B1",
+      "kit": "backend",
+      "field": "target.framework",
+      "title": "Backend framework",
+      "question": "Should backend code remain on ASP.NET Core MVC/.NET 10, with this work limited to the UI and validation?",
+      "importance": "required",
+      "impact": 4,
+      "recommended": "ASP.NET Core MVC (.NET 10)",
+      "default": null,
+      "prefilled": true,
+      "prefilled_value": "ASP.NET Core MVC (.NET 10)",
+      "answer": {
+        "value": "ASP.NET Core MVC (.NET 10)",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "ASP.NET Core MVC (.NET 10)",
+          "label": "Keep ASP.NET Core MVC on .NET 10"
+        },
+        {
+          "value": "Other",
+          "label": "Other backend framework/version"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "B2",
+      "kit": "backend",
+      "field": "api.contract_preservation",
+      "title": "Existing route/API behavior",
+      "question": "Should existing routes, request/response behavior, and server-side validation contracts be preserved?",
+      "importance": "required",
+      "impact": 4,
+      "recommended": "must preserve",
+      "default": "must preserve",
+      "prefilled": false,
+      "prefilled_value": null,
+      "answer": {
+        "value": "must preserve",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "must preserve",
+          "label": "Must preserve existing behavior and contracts"
+        },
+        {
+          "value": "can break with versioning",
+          "label": "Breaking changes allowed only with versioning"
+        },
+        {
+          "value": "can break",
+          "label": "Breaking changes allowed"
+        },
+        {
+          "value": "partial",
+          "label": "Preserve only specific routes/contracts"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "B3",
+      "kit": "backend",
+      "field": "data.migration_strategy",
+      "title": "Database changes",
+      "question": "Should this UI enhancement leave the PostgreSQL schema and existing data unchanged?",
+      "importance": "required",
+      "impact": 4,
+      "recommended": "no migration",
+      "default": "TBD / assess in research phase",
+      "prefilled": true,
+      "prefilled_value": "no migration; the requested scope is UI/frontend validation",
+      "answer": {
+        "value": "no migration; the requested scope is UI/frontend validation",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "no migration",
+          "label": "No database migration; keep the existing schema"
+        },
+        {
+          "value": "in-place",
+          "label": "In-place schema changes if needed"
+        },
+        {
+          "value": "TBD / assess in research phase",
+          "label": "Assess database needs before deciding"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "B4",
+      "kit": "backend",
+      "field": "auth.framework",
+      "title": "Authentication behavior",
+      "question": "Should the current authentication and authorization behavior remain unchanged?",
+      "importance": "recommended",
+      "impact": 3,
+      "recommended": "Preserve existing auth",
+      "default": "preserve existing auth mechanism; detect from codebase",
+      "prefilled": true,
+      "prefilled_value": "Preserve current authentication and authorization policies",
+      "answer": {
+        "value": "Preserve current authentication and authorization policies",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "Preserve existing auth",
+          "label": "Preserve existing authentication and authorization"
+        },
+        {
+          "value": "Change auth",
+          "label": "Change authentication approach"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "B5",
+      "kit": "backend",
+      "field": "nfr.sla",
+      "title": "Performance expectations",
+      "question": "Are there response-time or availability targets for the enhanced UI?",
+      "importance": "recommended",
+      "impact": 2,
+      "recommended": null,
+      "default": "match current production baseline; no regression",
+      "prefilled": false,
+      "prefilled_value": null,
+      "answer": {
+        "value": "match current production baseline; no regression",
+        "source": "default"
+      },
+      "depends_on": null,
+      "type": "text",
+      "options": []
+    },
+    {
+      "id": "G1",
+      "kit": "generic",
+      "field": "success.definition",
+      "title": "Success criteria",
+      "question": "What should be true when this UI and validation enhancement is finished?",
+      "importance": "required",
+      "impact": 5,
+      "recommended": null,
+      "default": null,
+      "prefilled": true,
+      "prefilled_value": "The existing workflows remain functional, screens look polished and organized across devices, and accessible client-side validation gives clear feedback while server-side validation remains in place.",
+      "answer": {
+        "value": "The existing workflows remain functional, screens look polished and organized across devices, and accessible client-side validation gives clear feedback while server-side validation remains in place.",
+        "source": "user"
+      },
+      "depends_on": null,
+      "type": "text",
+      "options": []
+    },
+    {
+      "id": "G2",
+      "kit": "generic",
+      "field": "out_of_scope",
+      "title": "Pages and exclusions",
+      "question": "Which pages/modules should be included, and are any areas explicitly out of scope?",
+      "importance": "recommended",
+      "impact": 3,
+      "recommended": null,
+      "default": "no explicit exclusions; agent will infer from project structure",
+      "prefilled": false,
+      "prefilled_value": null,
+      "answer": {
+        "value": "no explicit exclusions; agent will infer from project structure",
+        "source": "default"
+      },
+      "depends_on": null,
+      "type": "text",
+      "options": []
+    },
+    {
+      "id": "G3",
+      "kit": "generic",
+      "field": "existing_tests.posture",
+      "title": "Testing expectations",
+      "question": "How should existing tests be treated while making these changes?",
+      "importance": "recommended",
+      "impact": 3,
+      "recommended": "must pass",
+      "default": "must pass",
+      "prefilled": false,
+      "prefilled_value": null,
+      "answer": {
+        "value": "must pass",
+        "source": "user"
+      },
+      "depends_on": null,
+      "options": [
+        {
+          "value": "must pass",
+          "label": "Existing tests must pass"
+        },
+        {
+          "value": "can rewrite",
+          "label": "Equivalent tests may be rewritten"
+        },
+        {
+          "value": "ignore",
+          "label": "Existing tests may be ignored"
+        },
+        {
+          "value": "partial",
+          "label": "Only specified test suites must pass"
+        }
+      ],
+      "allow_other": true,
+      "type": "single_select"
+    },
+    {
+      "id": "G5",
+      "kit": "generic",
+      "field": "constraints.additional",
+      "title": "Additional constraints",
+      "question": "Any other requirements, restrictions, dependencies, or compliance rules?",
+      "importance": "optional",
+      "impact": 2,
+      "recommended": null,
+      "default": "None beyond the decisions listed in this specification.",
+      "prefilled": true,
+      "prefilled_value": "None beyond the decisions listed in this specification.",
+      "answer": {
+        "value": "None beyond the decisions listed in this specification.",
+        "source": "user"
+      },
+      "depends_on": null,
+      "type": "text",
+      "options": []
+    }
+  ]
+}
