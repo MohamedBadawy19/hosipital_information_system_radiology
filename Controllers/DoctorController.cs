@@ -58,14 +58,12 @@ public class DoctorController : Controller
         };
 
         ViewBag.CanEditProfile = CanEditDoctor(doctor);
-<<<<<<< Updated upstream
-=======
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var hasSignedInUserId = int.TryParse(currentUserId, out var signedInUserId);
         var canManageOwnCalendar = User.IsInRole(UserRole.Doctor.ToString())
             && hasSignedInUserId
             && doctor.UserId == signedInUserId;
-        ViewBag.CanManageOwnCalendar = canManageOwnCalendar;
+        ViewBag.CanViewOwnAppointments = canManageOwnCalendar;
         if (canManageOwnCalendar)
         {
             viewModel.Appointments = await _appointmentService.GetListAsync(
@@ -75,9 +73,6 @@ public class DoctorController : Controller
                     User.FindFirstValue(ClaimTypes.Email) ?? string.Empty),
                 cancellationToken);
         }
-
-        ViewBag.GoogleCalendarEmail = doctor.GoogleCalendarEmail;
->>>>>>> Stashed changes
 
         return View(viewModel);
     }

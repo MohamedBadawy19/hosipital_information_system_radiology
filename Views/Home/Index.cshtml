@@ -302,10 +302,6 @@
                 </p>
 
                 <div class="d-flex flex-wrap gap-2 mt-4">
-<<<<<<< Updated upstream
-                    @if (User.Identity?.IsAuthenticated == true)
-=======
-
                     @if (!User.IsInRole("Admin"))
                     {
                         <a asp-controller="Contact"
@@ -317,12 +313,11 @@
 
                     @if (User.Identity?.IsAuthenticated == true
                         && !User.IsInRole("Patient"))
->>>>>>> Stashed changes
                     {
                         <a class="btn btn-brand" asp-controller="Patients" asp-action="Index">View patients</a>
                         <a class="btn btn-line" asp-controller="Patients" asp-action="Create">Register a patient</a>
                     }
-                    else
+                    else if (User.Identity?.IsAuthenticated != true)
                     {
                         <a class="btn btn-brand" asp-controller="Account" asp-action="Login">Staff sign in</a>
                     }
@@ -375,7 +370,6 @@
         </div>
     </section>
 
-<<<<<<< Updated upstream
     <section class="rd-sec">
         <div class="rd-sec-head"><h2>What staff can do today</h2></div>
         <dl class="rd-def mb-0">
@@ -397,7 +391,6 @@
             </div>
         </dl>
     </section>
-=======
 
     <!-- DEPARTMENT SERVICES -->
     <section class="rd-section">
@@ -483,7 +476,6 @@
 
         </section>
     }
->>>>>>> Stashed changes
 
     <div class="rd-band">
         <div>

@@ -1,13 +1,4 @@
 @model IReadOnlyList<HospitalSystem.Models.Appointment>
-<<<<<<< Updated upstream
-@{ ViewData["Title"] = "Appointments"; }
-<div class="container py-4"><div class="d-flex justify-content-between align-items-center mb-3"><h1>Appointments</h1><a class="btn btn-primary" asp-action="Create">Book appointment</a></div>
-@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
-@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
-<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>When</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Status</th><th>Calendar</th><th></th></tr></thead><tbody>
-@foreach (var item in Model) { <tr><td>@item.StartTime.ToString("ddd, dd MMM yyyy HH:mm")</td><td>@item.Patient.FullName</td><td>@item.Doctor.User.FullName</td><td>@item.Reason</td><td>@item.Status</td><td>@item.CalendarSyncStatus</td><td class="text-nowrap">@if (item.Status == HospitalSystem.Models.AppointmentStatus.Booked) { <a asp-action="Reschedule" asp-route-id="@item.AppointmentId" class="btn btn-sm btn-outline-primary">Reschedule</a><form asp-action="Cancel" asp-route-id="@item.AppointmentId" method="post" class="d-inline"><button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button></form> } @if (item.CalendarSyncStatus == HospitalSystem.Models.CalendarSyncStatus.Failed && (User.IsInRole("Staff") || User.IsInRole("Admin"))) { <form asp-action="RetrySync" asp-route-id="@item.AppointmentId" method="post" class="d-inline"><button class="btn btn-sm btn-outline-warning" type="submit">Retry calendar</button></form> }</td></tr> }
-</tbody></table></div></div>
-=======
 @{
     ViewData["Title"] = "Appointments";
     var isPatient = User.IsInRole("Patient");
@@ -115,4 +106,3 @@ else
         </table>
     </div>
 }
->>>>>>> Stashed changes
