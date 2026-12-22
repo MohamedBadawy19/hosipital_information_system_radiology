@@ -5,7 +5,7 @@ namespace HospitalSystem.Services;
 
 public interface IDoctorService
 {
-    Task<IReadOnlyList<Doctor>> GetAllAsync();
+    Task<IReadOnlyList<Doctor>> GetAllAsync(string? search = null);
 
     Task<Doctor?> GetByIdAsync(int doctorId);
 

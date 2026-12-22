@@ -8,7 +8,7 @@ namespace HospitalSystem.Services;
 public interface IPatientService
 {
     Task<PatientsListViewModel> GetPatientsAsync(
-        int page = 1, int pageSize = 10);
+        int page = 1, int pageSize = 10, string? search = null);
 
     Task<string?> DeleteAsync(int id);
 
@@ -34,7 +34,8 @@ public interface IPatientService
     Task<PatientsListViewModel> GetPatientsForDoctorAsync(
     int userId,
     int page = 1,
-    int pageSize = 10);
+    int pageSize = 10,
+    string? search = null);
 
     Task<Patient?> GetWithVisitHistoryForDoctorAsync(
         int patientId,

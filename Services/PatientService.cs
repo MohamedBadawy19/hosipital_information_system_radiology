@@ -28,12 +28,22 @@ public class PatientService : IPatientService
 
     // 1. Get patients with pagination
     public async Task<PatientsListViewModel> GetPatientsAsync(
-        int page = 1, int pageSize = 10)
+        int page = 1, int pageSize = 10, string? search = null)
     {
         if (!PageSizeOptions.Contains(pageSize))
             pageSize = 10;
 
-        var totalPatients = await _context.Patients.CountAsync();
+        var query = _context.Patients.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(patient =>
+                patient.FullName.ToLower().Contains(term)
+                || (patient.Email != null && patient.Email.ToLower().Contains(term))
+                || patient.Phone.ToLower().Contains(term));
+        }
+
+        var totalPatients = await query.CountAsync();
 
         var totalPages = (int)Math.Ceiling(
             totalPatients / (double)pageSize);
@@ -44,17 +54,17 @@ public class PatientService : IPatientService
         if (page > totalPages && totalPages > 0)
             page = totalPages;
 
-        var patients = await _context.Patients
-            .OrderBy(p => p.PatientId)
+        var patients = await query
+            .OrderBy(patient => patient.PatientId)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(p => new PatientViewModel
+            .Select(patient => new PatientViewModel
             {
-                PatientId = p.PatientId,
-                FullName = p.FullName,
-                DateOfBirth = p.DateOfBirth,
-                Phone = p.Phone,
-                PhotoPath = p.PhotoPath
+                PatientId = patient.PatientId,
+                FullName = patient.FullName,
+                DateOfBirth = patient.DateOfBirth,
+                Phone = patient.Phone,
+                PhotoPath = patient.PhotoPath
             })
             .ToListAsync();
 
@@ -63,7 +73,8 @@ public class PatientService : IPatientService
             Patients = patients,
             CurrentPage = page,
             TotalPages = totalPages,
-            PageSize = pageSize
+            PageSize = pageSize,
+            Search = search
         };
     }
 
@@ -319,7 +330,8 @@ public class PatientService : IPatientService
         public async Task<PatientsListViewModel> GetPatientsForDoctorAsync(
         int userId,
         int page = 1,
-        int pageSize = 10)
+        int pageSize = 10,
+        string? search = null)
     {
         // Resolve the doctor using the authenticated user's ID.
         var doctorId = await _context.Doctors
@@ -340,6 +352,15 @@ public class PatientService : IPatientService
                 a.PatientId == p.PatientId &&
                 a.DoctorId == doctorId.Value &&
                 a.Status != AppointmentStatus.Cancelled));
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(patient =>
+                patient.FullName.ToLower().Contains(term)
+                || (patient.Email != null && patient.Email.ToLower().Contains(term))
+                || patient.Phone.ToLower().Contains(term));
+        }
 
         // Use the same pagination rules as your existing method.
         var allowedPageSizes = new[] { 10, 25, 50, 100 };
@@ -373,7 +394,8 @@ public class PatientService : IPatientService
             Patients = patients,
             CurrentPage = page,
             TotalPages = totalPages,
-            PageSize = pageSize
+            PageSize = pageSize,
+            Search = search
         };
     }
 

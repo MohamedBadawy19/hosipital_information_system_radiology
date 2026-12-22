@@ -26,7 +26,7 @@ public class PatientsController : Controller
     [HttpGet]
     [Authorize(Roles = "Staff,Admin,Doctor")]
 
-    public async Task<IActionResult> Index(int page = 1, int pageSize = 10)
+    public async Task<IActionResult> Index(string? search, int page = 1, int pageSize = 10)
     {
         PatientsListViewModel model;
 
@@ -38,11 +38,11 @@ public class PatientsController : Controller
                 return Forbid();
 
             model = await _patients.GetPatientsForDoctorAsync(
-                userId, page, pageSize);
+                userId, page, pageSize, search);
         }
         else
         {
-            model = await _patients.GetPatientsAsync(page, pageSize);
+            model = await _patients.GetPatientsAsync(page, pageSize, search);
         }
 
         return View(model);
@@ -57,12 +57,12 @@ public class PatientsController : Controller
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Staff,Admin")]
     public async Task<IActionResult> Delete(
-        int id, int page = 1, int pageSize = 10)
+        int id, string? search, int page = 1, int pageSize = 10)
     {
         var error = await _patients.DeleteAsync(id);
         TempData[error == null ? "Success" : "Error"] = error ?? "Patient deleted successfully.";
 
-        return RedirectToAction(nameof(Index), new { page, pageSize });
+        return RedirectToAction(nameof(Index), new { search, page, pageSize });
     }
 
     [HttpGet]

@@ -15,11 +15,23 @@ public class DoctorService : IDoctorService
     }
 
     // Retrieve all doctors with their associated User information
-    public async Task<IReadOnlyList<Doctor>> GetAllAsync()
+    public async Task<IReadOnlyList<Doctor>> GetAllAsync(string? search = null)
     {
-        return await _context.Doctors
+        var query = _context.Doctors
             .AsNoTracking()
             .Include(d => d.User)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(d =>
+                d.User.FullName.ToLower().Contains(term)
+                || d.User.Email.ToLower().Contains(term)
+                || d.Specialty.ToLower().Contains(term));
+        }
+
+        return await query
             .OrderBy(d => d.User.FullName)
             .ToListAsync();
     }

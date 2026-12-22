@@ -24,9 +24,9 @@ public class DoctorController : Controller
 
     // GET: /Doctor
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? search)
     {
-        var doctors = await _doctorService.GetAllAsync();
+        var doctors = await _doctorService.GetAllAsync(search);
 
         var viewModels = doctors.Select(doctor =>
             new DoctorProfileViewModel
@@ -38,6 +38,7 @@ public class DoctorController : Controller
                 Bio = doctor.Bio
             }).ToList();
 
+        ViewBag.Search = search;
         return View(viewModels);
     }
 
