@@ -5,7 +5,8 @@ namespace HospitalSystem.Services;
 
 public interface IScanRequestService
 {
-    Task<IReadOnlyList<ScanRequest>> GetAllAsync(ScanStatus? status = null, int? patientId = null);
+    Task<ScanRequestListViewModel> GetAllAsync(
+        ScanStatus? status = null, int? patientId = null, int page = 1);
     Task<ScanRequest?> GetByIdAsync(int id);
     Task PopulateListsAsync(ScanRequestFormViewModel model);
 

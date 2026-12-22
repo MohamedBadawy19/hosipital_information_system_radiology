@@ -14,11 +14,9 @@ public class ScanRequestsController(IScanRequestService scans, IPatientFileServi
     private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet]
-    public async Task<IActionResult> Index(ScanStatus? status, int? patientId)
+    public async Task<IActionResult> Index(ScanStatus? status, int? patientId, int page = 1)
     {
-        ViewBag.Status = status;
-        ViewBag.PatientId = patientId;
-        return View(await scans.GetAllAsync(status, patientId));
+        return View(await scans.GetAllAsync(status, patientId, page));
     }
 
     [HttpGet]
