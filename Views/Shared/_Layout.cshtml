@@ -478,53 +478,36 @@
         }
     </style>
 </head>
-
 <body>
-<<<<<<< Updated upstream
-
-    <nav class="ris-nav">
-        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
-
-            <a class="ris-brand"
-               asp-controller="Home"
-               asp-action="Index">
-                Radiology Department
-            </a>
-
-            <div class="d-flex flex-wrap align-items-center gap-3">
-=======
     
     
 <nav class="ris-nav">
     <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
-
-        <a class="ris-brand"
-           asp-controller="Home"
-           asp-action="Index">
+        <a class="ris-brand" asp-controller="Home" asp-action="Index">
             Radiology Department
         </a>
 
         <div class="d-flex flex-wrap align-items-center gap-3">
+            @if (User.IsInRole("Patient") || User.IsInRole("Doctor") || User.IsInRole("Staff") || User.IsInRole("Admin"))
+            {
+                <a class="ris-nav-link" asp-controller="Appointments" asp-action="Index">Appointments</a>
+            }
 
-            <a class="ris-nav-link"
-               asp-controller="Home"
-               asp-action="Index">
-                Home
-            </a>
-<<<<<<< Updated upstream
-=======
+            <a class="ris-nav-link" asp-controller="Home" asp-action="Index">Home</a>
 
             <div class="d-flex flex-wrap align-items-center gap-3">
 
-                @if (User.IsInRole("Patient") || User.IsInRole("Doctor") || User.IsInRole("Staff") || User.IsInRole("Admin"))
+                @if (!User.IsInRole("Admin"))
                 {
-                    <a class="ris-nav-link"
-                       asp-controller="Appointments"
-                       asp-action="Index">
-                        Appointments
-                    </a>
+                    <a class="ris-nav-link" asp-controller="Contact" asp-action="Index">Contact Us</a>
                 }
 
+                @if (User.IsInRole("Patient") || User.IsInRole("Doctor") || User.IsInRole("Staff") || User.IsInRole("Admin"))
+                {
+                    <a class="ris-nav-link" asp-controller="Patients" asp-action="Index">Patients</a>
+                }
+
+<<<<<<< HEAD
                 <a class="ris-nav-link"
                    asp-controller="Home"
                    asp-action="Index">
@@ -568,132 +551,25 @@
                 @if (User.IsInRole("Patient") || User.IsInRole("Doctor") || User.IsInRole("Staff") || User.IsInRole("Admin"))
                 {
                     <a class="ris-nav-link"
-<<<<<<< Updated upstream
-                       asp-controller="Appointments"
-                       asp-action="Index">
-                        Appointments
-=======
-                       asp-controller="Patients"
+asp-controller="Patients"
                        asp-action="Index">
                         Patients
->>>>>>> Stashed changes
                     </a>
                 }
 
                 <a class="ris-nav-link"
-<<<<<<< Updated upstream
-                   asp-controller="Home"
-                   asp-action="Index">
-                    Home
-                </a>
-
-                <a class="ris-nav-link"
-                   asp-controller="Contact"
-                   asp-action="Index">
-                    Contact Us
-                </a>
-
-                @if (User.Identity?.IsAuthenticated == true)
+                @if (User.IsInRole("Doctor") || User.IsInRole("Admin") || User.IsInRole("Staff"))
                 {
-                    @* Patients link: available to non-patients *@
-                    @if (!User.IsInRole("Patient"))
-                    {
-                        <a class="ris-nav-link"
-                           asp-controller="Patients"
-                           asp-action="Index">
-                            Patients
-                        </a>
-                    }
-
-                    @* Scans link: DOCTORS ONLY *@
-                    @if (User.IsInRole("Doctor" )|| User.IsInRole("Admin")|| User.IsInRole("Staff"))
-                    {
-                        <a class="ris-nav-link"
-                           asp-controller="ScanRequests"
-                           asp-action="Index">
-                            Scans
-                        </a>
-                    }
-
-                    <a class="ris-nav-link"
-                       asp-controller="Doctor"
-                       asp-action="Index">
-                        Doctors
-                    </a>
-
-                    @if (User.IsInRole("Staff") || User.IsInRole("Admin"))
-                    {
-                        <a class="ris-nav-link"
-                           asp-controller="Contact"
-                           asp-action="Inbox">
-                            Contact Inbox
-                        </a>
-                    }
-
-                    @if (User.IsInRole("Patient"))
-                    {
-                        <a class="ris-nav-link"
-                           asp-controller="Patients"
-                           asp-action="MyProfile">
-                            My Profile
-                        </a>
-                    }
-
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <a class="ris-nav-link"
-                           asp-controller="Dashboard"
-                           asp-action="Index">
-                            Dashboard
-                        </a>
-
-                        <a class="ris-nav-link"
-                           asp-controller="Users"
-                           asp-action="Index">
-                            Users
-                        </a>
-                    }
-
-                    <span class="ris-user d-none d-md-inline">
-                        @User.Identity.Name
-                    </span>
-
-                    <form asp-controller="Account"
-                          asp-action="Logout"
-                          method="post"
-                          class="m-0">
-
-                        <button type="submit"
-                                class="btn btn-sm btn-outline-light">
-                            Logout
-                        </button>
-
-                    </form>
+                    <a class="ris-nav-link" asp-controller="ScanRequests" asp-action="Index">Scans</a>
                 }
-                else
+
+                <a class="ris-nav-link" asp-controller="Doctor" asp-action="Index">Doctors</a>
+
+                @if (User.IsInRole("Staff") || User.IsInRole("Admin"))
                 {
-                    <a class="ris-nav-link"
-                       asp-controller="Account"
-                       asp-action="Register">
-                        Register
-                    </a>
-
-                    <a class="ris-nav-link"
-                       asp-controller="Account"
-                       asp-action="Login">
-                        Sign in
-                    </a>
+                    <a class="ris-nav-link" asp-controller="Contact" asp-action="Inbox">Contact Inbox</a>
                 }
 
-            </div>
-=======
-                   asp-controller="Doctor"
-                   asp-action="Index">
-                    Doctors
-                </a>
-
-
-                <a class="ris-nav-link"
                    asp-controller="Doctor"
                    asp-action="Index">
                     Doctors
@@ -708,39 +584,25 @@
                     </a>
                 }
 
+                @if (User.IsInRole("Patient"))
+                {
+                    <a class="ris-nav-link" asp-controller="Patients" asp-action="MyProfile">My Profile</a>
+                }
+
                 @if (User.IsInRole("Admin"))
-{
-                <a class="ris-nav-link"
-                asp-controller="Dashboard"
-                asp-action="Index">
-                    Dashboard
-                </a>
+                {
+                    <a class="ris-nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+                    <a class="ris-nav-link" asp-controller="Users" asp-action="Index">Users</a>
+                }
 
-                <a class="ris-nav-link"
-                asp-controller="Users"
-                asp-action="Index">
-                    Users
-                </a>
-            }
-
-                <span class="ris-user d-none d-md-inline">
-                    @User.Identity.Name
-                </span>
-
-                <form asp-controller="Account"
-                      asp-action="Logout"
-                      method="post"
-                      class="m-0">
-
-                    <button type="submit"
-                            class="btn btn-sm btn-outline-light">
-                        Logout
-                    </button>
-
+                <span class="ris-user d-none d-md-inline">@User.Identity.Name</span>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>
                 </form>
             }
             else
             {
+<<<<<<< HEAD
                 <a class="ris-nav-link"
                    asp-controller="Account"
                    asp-action="Register">
@@ -755,6 +617,11 @@
             }
 
 >>>>>>> Stashed changes
+=======
+                <a class="ris-nav-link" asp-controller="Account" asp-action="Register">Register</a>
+                <a class="ris-nav-link" asp-controller="Account" asp-action="Login">Sign in</a>
+            }
+>>>>>>> 15b00432e4931baf50df3dc7aa3a3be55cbd61e3
         </div>
     </nav>
 
