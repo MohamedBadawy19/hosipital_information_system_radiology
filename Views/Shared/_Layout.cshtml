@@ -507,11 +507,14 @@
                     Home
                 </a>
 
-                <a class="ris-nav-link"
-                   asp-controller="Contact"
-                   asp-action="Index">
-                    Contact Us
-                </a>
+                @if (!User.IsInRole("Admin"))
+                {
+                    <a class="ris-nav-link"
+                       asp-controller="Contact"
+                       asp-action="Index">
+                        Contact Us
+                    </a>
+                }
 
                 @if (User.Identity?.IsAuthenticated == true)
                 {

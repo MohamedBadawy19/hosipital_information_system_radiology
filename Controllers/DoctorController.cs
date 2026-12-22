@@ -12,10 +12,14 @@ namespace HospitalSystem.Controllers;
 public class DoctorController : Controller
 {
     private readonly IDoctorService _doctorService;
+    private readonly IAppointmentService _appointmentService;
 
-    public DoctorController(IDoctorService doctorService)
+    public DoctorController(
+        IDoctorService doctorService,
+        IAppointmentService appointmentService)
     {
         _doctorService = doctorService;
+        _appointmentService = appointmentService;
     }
 
     // GET: /Doctor
@@ -39,7 +43,7 @@ public class DoctorController : Controller
 
     // GET: /Doctor/Details/5
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
     {
         var doctor = await _doctorService.GetByIdAsync(id);
 
@@ -57,9 +61,23 @@ public class DoctorController : Controller
 
         ViewBag.CanEditProfile = CanEditDoctor(doctor);
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        ViewBag.CanManageOwnCalendar = User.IsInRole(UserRole.Doctor.ToString())
-            && int.TryParse(currentUserId, out var signedInUserId)
-            && doctor.UserId == signedInUserId;
+        var canManageOwnCalendar = false;
+        if (User.IsInRole(UserRole.Doctor.ToString())
+            && int.TryParse(currentUserId, out var signedInUserId))
+        {
+            canManageOwnCalendar = doctor.UserId == signedInUserId;
+            if (canManageOwnCalendar)
+            {
+                viewModel.Appointments = await _appointmentService.GetListAsync(
+                    new AppointmentActor(
+                        signedInUserId,
+                        UserRole.Doctor,
+                        User.FindFirstValue(ClaimTypes.Email) ?? string.Empty),
+                    cancellationToken);
+            }
+        }
+
+        ViewBag.CanManageOwnCalendar = canManageOwnCalendar;
         ViewBag.GoogleCalendarEmail = doctor.GoogleCalendarEmail;
 
         return View(viewModel);

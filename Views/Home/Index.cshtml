@@ -326,11 +326,14 @@
 
                 <div class="d-flex flex-wrap gap-2 mt-4">
 
-                    <a asp-controller="Contact"
-                       asp-action="Index"
-                       class="rd-btn-primary">
-                        Contact Us
-                    </a>
+                    @if (!User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Contact"
+                           asp-action="Index"
+                           class="rd-btn-primary">
+                            Contact Us
+                        </a>
+                    }
 
                     @if (User.Identity?.IsAuthenticated == true
                         && !User.IsInRole("Patient"))
@@ -497,29 +500,32 @@
     </section>
 
 
-    <!-- CONTACT SECTION -->
-    <section class="rd-section">
+    @if (!User.IsInRole("Admin"))
+    {
+        <!-- CONTACT SECTION -->
+        <section class="rd-section">
 
-        <div class="rd-contact">
+            <div class="rd-contact">
 
-            <div>
-                <h2>Have an inquiry or request?</h2>
+                <div>
+                    <h2>Have an inquiry or request?</h2>
 
-                <p>
-                    Get in touch with the Radiology Department
-                    through our contact form.
-                </p>
+                    <p>
+                        Get in touch with the Radiology Department
+                        through our contact form.
+                    </p>
+                </div>
+
+                <a asp-controller="Contact"
+                   asp-action="Index"
+                   class="rd-btn-light">
+                    Contact the Department
+                </a>
+
             </div>
 
-            <a asp-controller="Contact"
-               asp-action="Index"
-               class="rd-btn-light">
-                Contact the Department
-            </a>
-
-        </div>
-
-    </section>
+        </section>
+    }
 
 
     <!-- FOOTER -->
